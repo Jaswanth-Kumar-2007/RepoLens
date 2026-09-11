@@ -1,198 +1,75 @@
-# 🔭 RepoLens
+# React + TypeScript + Vite
 
-> A GitHub organization and repository intelligence dashboard for exploring open-source activity, contributors, repositories, and pull requests.
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-## 📌 About
+Currently, two official plugins are available:
 
-**RepoLens** is a web application that uses the GitHub API to provide a simple and interactive way to explore GitHub organizations and their repositories.
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-Instead of manually navigating through multiple GitHub pages, the application brings useful information into a single dashboard.
+## React Compiler
 
-The project is being built as a learning and portfolio project while exploring **React, TypeScript, REST APIs, and frontend application architecture**.
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## ✨ Planned Features
+## Expanding the ESLint configuration
 
-### Organization Overview
+If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
 
-* Search for a GitHub organization
-* View organization information
-* Public repository count
-* Organization profile and description
+```js
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
 
-### 📦 Repository Explorer
+      // Remove tseslint.configs.recommended and replace with this
+      tseslint.configs.recommendedTypeChecked,
+      // Alternatively, use this for stricter rules
+      tseslint.configs.strictTypeChecked,
+      // Optionally, add this for stylistic rules
+      tseslint.configs.stylisticTypeChecked,
 
-* List repositories belonging to an organization
-* Repository description
-* Stars
-* Forks
-* Primary programming language
-* Open issues
-* Last updated information
-* Sort and filter repositories
+      // Other configs...
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
 
-### 👥 Contributors
-
-* View top contributors
-* Contribution counts
-* Contributor profiles
-* Contributor avatars
-
-### 🔀 Pull Requests
-
-* View recent pull requests
-* Open and closed PRs
-* PR author
-* PR status
-* Creation and update dates
-* Repository-specific PR exploration
-
-### 📊 Dashboard
-
-The application will provide visual summaries of repository and contribution activity to make the information easier to understand.
-
-## 🛠️ Tech Stack
-
-### Frontend
-
-* React
-* TypeScript
-* Vite
-* CSS / Tailwind CSS
-
-### API
-
-* GitHub REST API
-
-### Planned
-
-* Node.js
-* Express
-* Firebase
-* Docker
-
-> AI features are intentionally not part of the initial version. The first goal is to build a solid React + API application.
-
-## 🏗️ Initial Architecture
-
-```text
-┌──────────────────────┐
-│       React UI       │
-│     TypeScript       │
-└──────────┬───────────┘
-           │
-           ▼
-┌──────────────────────┐
-│    GitHub REST API   │
-└──────────┬───────────┘
-           │
-           ▼
-┌──────────────────────┐
-│ Organization / Repo  │
-│ Contributors / PRs   │
-└──────────────────────┘
 ```
 
-As the project grows, authenticated GitHub requests will be moved behind a backend so that private API credentials are not exposed in the frontend.
+You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
 
-## 🚀 Getting Started
+```js
+// eslint.config.js
+import reactX from 'eslint-plugin-react-x'
+import reactDom from 'eslint-plugin-react-dom'
 
-### Prerequisites
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+      // Enable lint rules for React
+      reactX.configs['recommended-typescript'],
+      // Enable lint rules for React DOM
+      reactDom.configs.recommended,
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
 
-Make sure you have installed:
-
-* Node.js
-* npm
-* Git
-
-### Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/<your-username>/opensource-radar.git
 ```
-
-Move into the project directory:
-
-```bash
-cd opensource-radar
-```
-
-Install dependencies:
-
-```bash
-npm install
-```
-
-Start the development server:
-
-```bash
-npm run dev
-```
-
-The application will then be available at the local development URL shown by Vite.
-
-## 🔐 GitHub API
-
-The application uses the GitHub REST API to retrieve organization and repository information.
-
-During development, API usage and GitHub rate limits will be taken into consideration.
-
-A GitHub token should **never be hard-coded into frontend source code**.
-
-When authenticated requests are introduced, the token will be stored securely on the server side using environment variables.
-
-## 🗺️ Roadmap
-
-* [ ] React project setup
-* [ ] Organization search
-* [ ] Organization overview
-* [ ] Repository explorer
-* [ ] Repository details
-* [ ] Contributor dashboard
-* [ ] Pull request explorer
-* [ ] Filtering and sorting
-* [ ] Pagination
-* [ ] Charts and activity visualization
-* [ ] Responsive UI
-* [ ] Backend API proxy
-* [ ] Secure GitHub token handling
-* [ ] Caching
-* [ ] Testing
-* [ ] Deployment
-
-## 🎯 Project Goals
-
-The main goals of this project are to:
-
-* Build a practical React + TypeScript application
-* Learn how to work with real-world REST APIs
-* Understand API data fetching and state management
-* Practice reusable React components
-* Handle loading, errors, pagination and rate limits
-* Build a polished portfolio project
-* Gradually evolve the application into a larger full-stack project
-
-## 📚 Learning Focus
-
-This project is being developed alongside learning:
-
-```text
-React
-  ↓
-TypeScript
-  ↓
-REST APIs
-  ↓
-GitHub API
-  ↓
-Frontend Architecture
-  ↓
-Node + Express
-  ↓
-Full-Stack Application
-```
-
-## 📄 License
-
-This project is currently intended as a personal learning and portfolio project.
