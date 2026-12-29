@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import './repolens.css'
-import './landing.css'
+import './landing-foundation.css'
 import './landing-3d.css'
 import './programs.css'
 type View = 'overview' | 'work' | 'bookmarks' | 'programs'
