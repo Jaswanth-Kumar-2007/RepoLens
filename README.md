@@ -98,6 +98,8 @@ Repo Lens website (React + TypeScript + Vite)
 
 ## Run locally
 
+For production hosting, see [`deployment.md`](deployment.md) for the Vercel frontend and Render API setup.
+
 ### Website
 
 ```powershell
