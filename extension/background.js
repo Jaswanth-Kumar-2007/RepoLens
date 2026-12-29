@@ -472,7 +472,7 @@ importScripts('issue.js', 'pr.js');
 // Repo Lens workspace bridge. The authenticated user is supplied by the
 // server-side session in production; signed-out browser actions use the
 // browser-local workspace adapter and never change GitHub.
-const WORKSPACE_API = 'http://localhost:8787/api/workspace';
+const WORKSPACE_API = 'https://repolens-whz8.onrender.com/api/workspace';
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id || !msg || !msg.type.startsWith('workspace:')) return false;
   const run = async () => {
