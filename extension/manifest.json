@@ -8,5 +8,5 @@
   "host_permissions": ["https://github.com/*", "https://api.github.com/*", "http://localhost:8787/*"],
   "background": { "service_worker": "background.js" },
   "action": { "default_title": "Repo Lens", "default_popup": "popup-v2.html" },
-  "content_scripts": [{ "matches": ["https://github.com/*"], "js": ["config.js", "lib/url.js", "lib/verdict.js", "ui/badge.js", "content.js", "repolens-actions.js"], "run_at": "document_idle" }, { "matches": ["https://github.com/*/pull/*", "https://github.com/*/*/pull/*", "https://github.com/*/commit*", "https://github.com/*/*/commit*", "https://github.com/*/compare/*", "https://github.com/*/*/compare/*"], "js": ["repolens-pr-tools.js"], "css": ["pr-tools.css"], "run_at": "document_idle" }]
+  "content_scripts": [{ "matches": ["https://github.com/*"], "js": ["config.js", "lib/url.js", "lib/verdict.js", "ui/badge.js", "content.js", "repolens-actions.js", "repolens-community-tools.js"], "css": ["community-tools.css"], "run_at": "document_idle" }, { "matches": ["https://github.com/*/pull/*", "https://github.com/*/*/pull/*", "https://github.com/*/commit*", "https://github.com/*/*/commit*", "https://github.com/*/compare/*", "https://github.com/*/*/compare/*"], "js": ["repolens-pr-tools.js"], "css": ["pr-tools.css"], "run_at": "document_idle" }]
 }

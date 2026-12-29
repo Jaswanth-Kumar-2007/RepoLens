@@ -1,0 +1,13 @@
+(function () {
+  'use strict';
+  if (globalThis.__repoLensCommunityToolsLoaded || location.hostname !== 'github.com') return;
+  globalThis.__repoLensCommunityToolsLoaded = true;
+  const user = document.querySelector('meta[name="user-login"]')?.content?.toLowerCase() || '';
+  const copy = async (text, button) => { try { await navigator.clipboard.writeText(text); button.textContent = 'Copied ✓'; button.classList.add('repolens-copied'); setTimeout(() => { button.textContent = 'Copy'; button.classList.remove('repolens-copied'); }, 1400); } catch { button.textContent = 'Copy failed'; setTimeout(() => { button.textContent = 'Copy'; }, 1400); } };
+  function codeText(pre) { const lines = [...pre.querySelectorAll('.blob-code-inner, .blob-code, code')]; return lines.length ? lines.map((line) => line.textContent).join('\n') : pre.textContent; }
+  function addCopyButtons() { document.querySelectorAll('pre, .blob-wrapper').forEach((block) => { if (block.querySelector('.repolens-copy-code')) return; const button = document.createElement('button'); button.className = 'repolens-copy-code'; button.type = 'button'; button.textContent = 'Copy'; button.title = 'Copy this code block'; button.onclick = () => copy(codeText(block), button); block.append(button); }); }
+  function highlightMentions() { if (!user) return; document.querySelectorAll('.markdown-body a[href^="/"]').forEach((link) => { const target = link.getAttribute('href')?.split('/').filter(Boolean)[0]?.toLowerCase(); if (target === user) link.classList.add('repolens-mention'); }); }
+  function mountRail() { if (document.querySelector('.repolens-community-rail')) return; const rail = document.createElement('div'); rail.className = 'repolens-community-rail'; const label = document.createElement('span'); label.textContent = 'Repo Lens'; const copyUrl = document.createElement('button'); copyUrl.textContent = 'Copy page URL'; copyUrl.onclick = () => copy(location.href, copyUrl); const focusSearch = document.createElement('button'); focusSearch.textContent = 'Focus search'; focusSearch.onclick = () => { const input = document.querySelector('input[placeholder*="Search"], input[name="query-builder-query"], #your-repositories-filter'); input?.focus(); input?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }; rail.append(label, copyUrl, focusSearch); document.body.append(rail); }
+  function run() { addCopyButtons(); highlightMentions(); mountRail(); }
+  run(); const observer = new MutationObserver(run); observer.observe(document.body, { childList: true, subtree: true }); document.addEventListener('turbo:load', () => setTimeout(run, 300));
+})();
