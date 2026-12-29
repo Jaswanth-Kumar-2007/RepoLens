@@ -2,21 +2,19 @@
 // content.js decides *what* to show and hands it a "view" object.
 (function (root) {
   'use strict';
-
   const OUTSIDE_TIP = "Pull requests from people who aren't maintainers of this repo.";
-  const GLYPHS = { open: 'âœ“', selective: 'â—', hard: 'âœ•', aboutHalf: 'â—', aboutFifth: 'â—', slow: 'â—·', quiet: 'â—Œ', archived: 'âŠ˜', locked: 'âŠ—', notLately: 'â—', earlyOpen: 'âœ“', earlyHard: 'âœ•', earlyMixed: 'â—', few: '?', noneYet: 'â—‹', stale: 'â—Œ', partial: '?', pendingFacts: '?' };
+  const GLYPHS = { open: 'OPEN', selective: 'SELECTIVE', hard: 'CLOSED', aboutHalf: 'HALF', aboutFifth: 'FEW', slow: 'SLOW', quiet: 'QUIET', archived: 'ARCHIVED', locked: 'LOCKED', notLately: 'QUIET', earlyOpen: 'OPEN', earlyHard: 'CLOSED', earlyMixed: 'MIXED', few: 'FEW', noneYet: 'NEW', stale: 'STALE', partial: 'PARTIAL', pendingFacts: 'CHECKING' };
   // Issue levels 1-7: closed, assigned, PR open, recent claim, stale claim,
   // PRs closed without merging, free. "own": the viewer's own PR is open,
   // which is news, not a warning, so it gets a neutral mark.
   // "who": facts about a PR's author for maintainers; muted, never a judgement.
-  const ISSUE_GLYPHS = { 1: 'âŠ˜', 2: '!', 3: '!', 4: '!', 5: '?', 6: '!', 7: 'âœ“', own: 'â—', who: 'â“˜' };
+  const ISSUE_GLYPHS = { 1: 'CLOSED', 2: 'ASSIGNED', 3: 'PR', 4: 'CLAIMED', 5: 'STALE', 6: 'CLOSED', 7: 'OPEN', own: 'OWN', who: 'AUTHOR' };
   // Must match badge.css: .line min-height, and .unit's padding + border.
   const LINE_HEIGHT = 28;
   const UNIT_EXTRA = 2 * 4 + 2 * 1;
   // GitHub's own layout classes: same max width and side padding as the page
   // content, so the line lines up with it on every page type.
   const HOST_CLASSES = 'container-xl px-3 px-md-4 px-lg-5 mt-3';
-
   function el(tag, attrs = {}, ...children) {
     const node = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
@@ -58,7 +56,7 @@
   function verdictNodes(view, panelState = {}) {
     const v = view.verdict;
     const hints = v.hints || {};
-    const line = [v.headline, ...v.stats].join(' Â· ');
+    const line = [v.headline, ...v.stats].join(' | ');
     const statHints = v.stats.filter((s) => hints[s]).map((s) => hints[s]);
     // "Outside PRs" is explained three ways (rule 9): a hover tooltip for mouse
     // users, a description screen readers announce with the button, and the
@@ -80,7 +78,7 @@
       el('span', { class: 'glyph', 'aria-hidden': 'true' }, GLYPHS[v.state]),
       headlineNode(v.headline),
       // The button's aria-label already carries the hints, so here they're hover only.
-      ...v.stats.flatMap((s) => [' Â· ', hints[s] ? el('span', { class: 'tip', title: hints[s] }, s) : s]),
+      ...v.stats.flatMap((s) => [' | ', hints[s] ? el('span', { class: 'tip', title: hints[s] }, s) : s]),
       explains ? el('span', { class: 'sr-only', id: 'pf-outside-def' }, definition) : null,
     );
     const panel = el(
@@ -121,7 +119,7 @@
 
   // The issue line: strings and {href, label} links from lib/claims.js.
   // Extra details (e.g. "only the first 100 events were checked") go in a
-  // panel behind a small â“˜ button, so the line itself stays one glance.
+  // panel behind a small " button, so the line itself stays one glance.
   // Returns [line, panel or null].
   function issueNodes(view) {
     const { level, parts, notes = [], own } = view.issue;
@@ -134,7 +132,7 @@
     );
     if (!details.length) return [line, null];
     const panel = el('div', { class: 'panel', id: 'pf-issue-panel', hidden: '' }, el('ul', {}, ...details.map((d) => el('li', {}, d))));
-    const more = el('button', { class: 'more', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'pf-issue-panel', 'aria-label': 'More about this check' }, 'â“˜');
+    const more = el('button', { class: 'more', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'pf-issue-panel', 'aria-label': 'More about this check' }, '"');
     more.addEventListener('click', () => {
       const open = more.getAttribute('aria-expanded') !== 'true';
       more.setAttribute('aria-expanded', String(open));
@@ -172,13 +170,13 @@
     let repoBody;
     let panel = null;
     if (!repoView) {
-      const [prBody, prPanel] = issueView.kind === 'issue' ? issueNodes(issueView) : [messageNode(issueView, 'Repo Lens is checking your PRâ€¦', onRetry), null];
+      const [prBody, prPanel] = issueView.kind === 'issue' ? issueNodes(issueView) : [messageNode(issueView, 'Repo Lens is checking your PR', onRetry), null];
       const level = issueView.issue ? String(issueView.issue.level) : issueView.kind;
       host.shadowRoot.replaceChildren(style, el('div', { class: 'line', 'data-level': level }, mark, prBody), ...(prPanel ? [prPanel] : []));
       return;
     }
     if (repoView.kind === 'verdict') [repoBody, panel] = verdictNodes(repoView, panelState);
-    else repoBody = messageNode(repoView, 'Repo Lens is checking this repoâ€¦', onRetry);
+    else repoBody = messageNode(repoView, 'Repo Lens is checking this repo', onRetry);
     const repoState = repoView.verdict ? repoView.verdict.state : repoView.kind;
 
     const extra = extraLink ? el('a', { class: 'extra', href: extraLink.href, title: extraLink.title, target: '_top' }, extraLink.label) : null;
@@ -190,7 +188,7 @@
       // inside one bordered box so they read as one unit.
       let issueBody;
       if (issueView.kind === 'issue') [issueBody, issuePanel] = issueNodes(issueView);
-      else issueBody = messageNode(issueView, 'Repo Lens is checking this issueâ€¦', onRetry);
+      else issueBody = messageNode(issueView, 'Repo Lens is checking this issue', onRetry);
       const level = issueView.issue ? (issueView.issue.own ? 'own' : String(issueView.issue.level)) : issueView.kind;
       out.push(
         el(
@@ -212,3 +210,5 @@
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PreflightBadge = api;
 })(globalThis);
+
+

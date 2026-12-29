@@ -55,6 +55,22 @@ Repo Lens combines a Manifest V3 Chrome/Edge extension with a responsive compani
 
 Repo Lens uses a deep navy interface, mint primary accent, violet secondary actions, and amber status cues. The landing page demonstrates real Repo Lens surfaces while keeping sample data clearly labeled.
 
+## Screenshots
+
+These screenshots were captured from the local Vite build with Microsoft Edge headless mode. The sample records are clearly labeled demo data; no GitHub account is required to view the public landing page.
+
+### Landing page
+
+![Repo Lens landing page](docs/screenshots/landing-page.png)
+
+### Contributor dashboard
+
+![Repo Lens contributor dashboard](docs/screenshots/dashboard-overview.png)
+
+### Responsive mobile layout
+
+![Repo Lens mobile landing page](docs/screenshots/mobile-landing.png)
+
 ## Architecture
 
 ```text
