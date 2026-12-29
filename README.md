@@ -1,198 +1,140 @@
-# 🔭 RepoLens
+# Repo Lens
 
-> A GitHub organization and repository intelligence dashboard for exploring open-source activity, contributors, repositories, and pull requests.
+<p align="center">
+  <img src="docs/repolens-banner.svg" alt="Repo Lens — find the work worth doing" width="100%" />
+</p>
 
-## 📌 About
+<p align="center">
+  <strong>A contributor compass for GitHub and open-source mentorship.</strong><br />
+  Understand a repository before you invest time, track the work you choose, and keep your next contribution moving.
+</p>
 
-**RepoLens** is a web application that uses the GitHub API to provide a simple and interactive way to explore GitHub organizations and their repositories.
+<p align="center">
+  <a href="https://github.com/Jaswanth-Kumar-2007/RepoLens/actions"><img src="https://img.shields.io/badge/build-Vite%20%2B%20TypeScript-646cff?logo=vite&logoColor=white" alt="Vite and TypeScript build" /></a>
+  <a href="https://github.com/Jaswanth-Kumar-2007/RepoLens/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-73e0b4?logo=opensourceinitiative&logoColor=101b2c" alt="MIT License" /></a>
+  <a href="https://github.com/Jaswanth-Kumar-2007/RepoLens"><img src="https://img.shields.io/badge/platform-Chrome%20%7C%20Edge-101b2c?logo=googlechrome&logoColor=73e0b4" alt="Chrome and Edge" /></a>
+</p>
 
-Instead of manually navigating through multiple GitHub pages, the application brings useful information into a single dashboard.
+## What Repo Lens does
 
-The project is being built as a learning and portfolio project while exploring **React, TypeScript, REST APIs, and frontend application architecture**.
+Repo Lens combines a Manifest V3 Chrome/Edge extension with a responsive companion website. It is designed for contributors who want context before starting work and a calm, useful place to manage the work afterward.
 
-## ✨ Planned Features
+### GitHub intelligence
 
-### Organization Overview
+- Repository contribution signals based on outside-contributor PRs, sampling windows, merged/closed/waiting counts, typical merge time, activity, beginner issues, and sample caveats.
+- Issue availability context for closed issues, assignments, linked PRs, recent claims, older claims, and possible comment-based claim signals.
+- Own-PR guidance for drafts, requested changes, approvals, failed checks, review bots, and waiting context.
+- Maintainer-facing public author context where the evidence supports it.
+- Read-only public GitHub API usage with caching, request deduplication, rate-limit handling, retries, partial-data fallback, and last-known results.
 
-* Search for a GitHub organization
-* View organization information
-* Public repository count
-* Organization profile and description
+### Contributor workspace
 
-### 📦 Repository Explorer
+- Track GitHub issues and pull requests directly from GitHub or by pasting a URL into the dashboard.
+- Keep GitHub state separate from personal progress: Saved, Working on it, PR submitted, and Done.
+- Add notes, tags, linked PRs, and program associations.
+- Save any HTTP(S) page with an editable title, description, tags, and program association.
+- Search, edit, reopen, duplicate-safe save, and delete tracked work and bookmarks.
+- Keep signed-out data local; sync through server-validated GitHub OAuth sessions when configured.
 
-* List repositories belonging to an organization
-* Repository description
-* Stars
-* Forks
-* Primary programming language
-* Open issues
-* Last updated information
-* Sort and filter repositories
+### Program preparation
 
-### 👥 Contributors
+- GSoC guidance with official source links, contribution steps, ideas-page context, and proposal preparation.
+- LFX Mentorship guidance with official mentorship sources, prerequisites, and application tasks.
+- Outreachy application stages, contribution steps, project links, and a private contribution log workflow.
+- General contribution mode and custom program paths with editable links and checklists.
+- Shared program/workspace contracts so the extension and website use the same identifiers.
 
-* View top contributors
-* Contribution counts
-* Contributor profiles
-* Contributor avatars
+### GitHub productivity tools
 
-### 🔀 Pull Requests
+- PR diff file collapse/expand, bulk actions, regex matching, added/removed-line folding, whitespace mode, file tree navigation, persistent collapse state, and optional backtick/tilde tab cycling.
+- One-click code copying from GitHub code blocks and file views.
+- Current-user mention highlighting in issue and PR discussions.
+- Copy-page-URL and Focus-search quick actions.
 
-* View recent pull requests
-* Open and closed PRs
-* PR author
-* PR status
-* Creation and update dates
-* Repository-specific PR exploration
+## Visual identity
 
-### 📊 Dashboard
+Repo Lens uses a deep navy interface, mint primary accent, violet secondary actions, and amber status cues. The landing page demonstrates real Repo Lens surfaces while keeping sample data clearly labeled.
 
-The application will provide visual summaries of repository and contribution activity to make the information easier to understand.
-
-## 🛠️ Tech Stack
-
-### Frontend
-
-* React
-* TypeScript
-* Vite
-* CSS / Tailwind CSS
-
-### API
-
-* GitHub REST API
-
-### Planned
-
-* Node.js
-* Express
-* Firebase
-* Docker
-
-> AI features are intentionally not part of the initial version. The first goal is to build a solid React + API application.
-
-## 🏗️ Initial Architecture
+## Architecture
 
 ```text
-┌──────────────────────┐
-│       React UI       │
-│     TypeScript       │
-└──────────┬───────────┘
-           │
-           ▼
-┌──────────────────────┐
-│    GitHub REST API   │
-└──────────┬───────────┘
-           │
-           ▼
-┌──────────────────────┐
-│ Organization / Repo  │
-│ Contributors / PRs   │
-└──────────────────────┘
+Repo Lens website (React + TypeScript + Vite)
+        │
+        ├── shared program/workspace contract
+        │
+        ├── local browser workspace ── Chrome / Edge MV3 extension
+        │                                  │
+        │                                  └── read-only GitHub insights
+        │
+        └── local API / OAuth session ── persistent per-user workspace
 ```
 
-As the project grows, authenticated GitHub requests will be moved behind a backend so that private API credentials are not exposed in the frontend.
+## Technology stack
 
-## 🚀 Getting Started
+<p>
+  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=101b2c" alt="React" />
+  <img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white" alt="Vite" />
+  <img src="https://img.shields.io/badge/Node.js-local_API-5FA04E?logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/GitHub_REST_API-read--only-181717?logo=github&logoColor=white" alt="GitHub REST API" />
+  <img src="https://img.shields.io/badge/Chrome%20%7C%20Edge-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white" alt="Chrome and Edge Manifest V3" />
+</p>
 
-### Prerequisites
+## Run locally
 
-Make sure you have installed:
+### Website
 
-* Node.js
-* npm
-* Git
-
-### Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/<your-username>/opensource-radar.git
-```
-
-Move into the project directory:
-
-```bash
-cd opensource-radar
-```
-
-Install dependencies:
-
-```bash
+```powershell
+cd frontend
 npm install
-```
-
-Start the development server:
-
-```bash
 npm run dev
+npm run build
+npm run lint
 ```
 
-The application will then be available at the local development URL shown by Vite.
+### Local API
 
-## 🔐 GitHub API
-
-The application uses the GitHub REST API to retrieve organization and repository information.
-
-During development, API usage and GitHub rate limits will be taken into consideration.
-
-A GitHub token should **never be hard-coded into frontend source code**.
-
-When authenticated requests are introduced, the token will be stored securely on the server side using environment variables.
-
-## 🗺️ Roadmap
-
-* [ ] React project setup
-* [ ] Organization search
-* [ ] Organization overview
-* [ ] Repository explorer
-* [ ] Repository details
-* [ ] Contributor dashboard
-* [ ] Pull request explorer
-* [ ] Filtering and sorting
-* [ ] Pagination
-* [ ] Charts and activity visualization
-* [ ] Responsive UI
-* [ ] Backend API proxy
-* [ ] Secure GitHub token handling
-* [ ] Caching
-* [ ] Testing
-* [ ] Deployment
-
-## 🎯 Project Goals
-
-The main goals of this project are to:
-
-* Build a practical React + TypeScript application
-* Learn how to work with real-world REST APIs
-* Understand API data fetching and state management
-* Practice reusable React components
-* Handle loading, errors, pagination and rate limits
-* Build a polished portfolio project
-* Gradually evolve the application into a larger full-stack project
-
-## 📚 Learning Focus
-
-This project is being developed alongside learning:
-
-```text
-React
-  ↓
-TypeScript
-  ↓
-REST APIs
-  ↓
-GitHub API
-  ↓
-Frontend Architecture
-  ↓
-Node + Express
-  ↓
-Full-Stack Application
+```powershell
+cd api
+Copy-Item .env.example .env
+npm start
 ```
 
-## 📄 License
+The local API uses a JSON file adapter under `api/data/` for development. Signed-out clients keep their workspace locally. Configure `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI`, and `SESSION_SECRET` in `.env` to enable GitHub OAuth sync.
 
-This project is currently intended as a personal learning and portfolio project.
+### Load the extension unpacked
+
+1. Start the website and API.
+2. Open `chrome://extensions` or `edge://extensions`.
+3. Enable **Developer mode**.
+4. Select **Load unpacked** and choose the `extension/` directory.
+5. Visit a public GitHub repository, issue, pull request, or PR diff.
+
+### Package the extension
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/package-extension.ps1
+```
+
+This creates `repolens-extension.zip` with `manifest.json` at the archive root and the required Batsy license notices.
+
+## Verification
+
+```powershell
+cd frontend
+npm run build
+npm run lint
+
+cd ../extension/upstream-batsy
+node --test
+```
+
+The imported Batsy suite currently reports 233 passing tests and 2 upstream website color assertions. Repo Lens preserves the passing extension/core behavior and uses its own landing page and styles.
+
+## Attribution
+
+Repo Lens is inspired by and incorporates the MIT-licensed [Batsy](https://github.com/KinjalGoswami68/batsy) GitHub insights implementation. The pinned upstream source, tests, fixtures, screenshots, privacy policy, and license are preserved in [`extension/upstream-batsy`](extension/upstream-batsy). The extension also includes a fresh, native MV3 review toolkit inspired by [Pretty Pull Requests](https://github.com/brentyates/prettypullrequests), without copying its obsolete MV2/jQuery runtime.
+
+## License
+
+Repo Lens is released under the [MIT License](LICENSE). Batsy retains its original MIT copyright and license notices in the imported source and packaged release.
