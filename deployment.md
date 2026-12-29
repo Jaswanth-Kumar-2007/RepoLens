@@ -67,6 +67,96 @@ Create or edit a GitHub OAuth App in GitHub Developer Settings:
 2. Set **Authorization callback URL** to `https://YOUR-API.onrender.com/api/auth/github/callback`.
 3. Copy the client ID and client secret into Render. Never put the client secret in Vercel, the extension, or browser JavaScript.
 
+### How to get the GitHub client ID and client secret
+
+The API uses a GitHub **OAuth App** for the “Sign in with GitHub” flow. Do not create a personal access token for this setup.
+
+#### Create a local-development OAuth App
+
+1. Sign in to GitHub.
+2. Open **Settings → Developer settings → OAuth Apps**.
+3. Select **New OAuth App** or **Register a new application**.
+4. Enter values similar to these:
+
+   ```text
+   Application name: Repo Lens Local
+   Homepage URL: http://localhost:5173
+   Application description: Local Repo Lens development login
+   Authorization callback URL: http://localhost:8787/api/auth/github/callback
+   ```
+
+5. Select **Register application**.
+6. On the application page, copy the **Client ID**. This is `GITHUB_CLIENT_ID`.
+7. Select **Generate a new client secret**, complete any GitHub confirmation, and copy the secret immediately. This is `GITHUB_CLIENT_SECRET`.
+8. Put both values only in `api/.env` for local development. Do not commit that file or paste the secret into Vercel, the extension, or frontend source.
+
+The local `.env` should contain:
+
+```text
+GITHUB_CLIENT_ID=your_local_client_id
+GITHUB_CLIENT_SECRET=your_local_client_secret
+GITHUB_REDIRECT_URI=http://localhost:8787/api/auth/github/callback
+SESSION_SECRET=your_local_session_secret
+WEB_ORIGIN=http://localhost:5173
+ALLOW_DEV_IDENTITY=false
+DATABASE_PATH=./data/workspaces.json
+```
+
+#### Create the production OAuth App
+
+Use a separate OAuth App for production so local credentials and production credentials are not mixed:
+
+```text
+Application name: Repo Lens
+Homepage URL: https://YOUR-FRONTEND.vercel.app
+Authorization callback URL: https://YOUR-API.onrender.com/api/auth/github/callback
+```
+
+Copy its **Client ID** and newly generated **Client secret** into the Render service as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. The production callback must match exactly in both places:
+
+```text
+GITHUB_REDIRECT_URI=https://YOUR-API.onrender.com/api/auth/github/callback
+```
+
+If you add a custom frontend or API domain later, update the OAuth App and the matching Render variables before redeploying. A callback mismatch produces a GitHub redirect or `redirect_uri_mismatch` error.
+
+#### Generate `SESSION_SECRET`
+
+`SESSION_SECRET` signs the `repolens_session` cookie. Generate it locally and paste the output into Render; do not use the example value.
+
+PowerShell with Node.js:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+```
+
+PowerShell with OpenSSL:
+
+```powershell
+openssl rand -base64 32
+```
+
+Use a different secret for local, preview, and production. Changing the production secret signs out existing users, which is expected after a credential rotation.
+
+#### Verify the credentials
+
+Start the API locally:
+
+```powershell
+cd api
+npm start
+```
+
+Open `http://localhost:8787/api/health`. It should return `ok: true`; after the OAuth variables are loaded it should also return `authConfigured: true`.
+
+To test the login flow locally, open `http://localhost:5173`, start the GitHub sign-in action, approve the requested `read:user` access, and confirm GitHub returns to:
+
+```text
+http://localhost:5173
+```
+
+The client secret remains on the API server. The browser receives only the server-validated session cookie.
+
 After the deploy finishes, open:
 
 ```text
@@ -202,3 +292,5 @@ Check `WORKSPACE_API`, `manifest.json` host permissions, the extension service w
 - [Render Node deployment](https://render.com/docs/deploy-node-express-app)
 - [Render environment variables](https://render.com/docs/configure-environment-variables)
 - [Render persistent disks](https://render.com/docs/disks)
+- [GitHub: creating an OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
+- [GitHub: authenticating with an OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authenticating-to-the-rest-api-with-an-oauth-app)
