@@ -1,18 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 420" role="img" aria-labelledby="title desc">
-  <title id="title">Repo Lens — find the work worth doing</title>
-  <desc id="desc">A dark navy Repo Lens banner with mint accents, a contribution compass, and repository activity lines.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 440" role="img" aria-labelledby="t d">
+  <title id="t">Repo Lens — find the work worth doing</title>
+  <desc id="d">Animated banner: a rotating wireframe lens with orbiting repository nodes on a dark navy background.</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b1726"/><stop offset="1" stop-color="#172b40"/></linearGradient>
-    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#73e0b4"/><stop offset="1" stop-color="#b6f8dc"/></linearGradient>
-    <filter id="glow"><feGaussianBlur stdDeviation="12" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a0d18"/><stop offset="1" stop-color="#101a36"/></linearGradient>
+    <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b4bacb"/><stop offset=".35" stop-color="#ffffff"/><stop offset=".7" stop-color="#c5cbd8"/><stop offset="1" stop-color="#eef0f6"/></linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#73e0b4"/><stop offset=".55" stop-color="#b9f5dc"/><stop offset="1" stop-color="#8b7be8"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#73e0b4" stop-opacity=".35"/><stop offset="1" stop-color="#73e0b4" stop-opacity="0"/></radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.2"/></filter>
+    <style>
+      .ring{fill:none;stroke-width:1.6;transform-origin:1060px 220px}
+      .r1{stroke:#73e0b4;animation:flipA 9s linear infinite}
+      .r2{stroke:#8b7be8;animation:flipB 12s linear infinite}
+      .r3{stroke:#73e0b4;stroke-opacity:.5;animation:flipC 15s linear infinite}
+      .orbit{transform-origin:1060px 220px;animation:spin 24s linear infinite}
+      .orbit2{transform-origin:1060px 220px;animation:spin 38s linear infinite reverse}
+      .pulse{animation:pulse 3.2s ease-in-out infinite;transform-origin:1060px 220px}
+      .tw{animation:tw 3s ease-in-out infinite}.tw:nth-child(2n){animation-delay:-1.2s}.tw:nth-child(3n){animation-delay:-2.1s}
+      @keyframes flipA{from{transform:rotate3d(1,0,0,0deg) scale(1,1)}50%{transform:scale(1,.25)}to{transform:scale(1,1)}}
+      @keyframes flipB{0%{transform:scale(.3,1)}50%{transform:scale(1,1)}100%{transform:scale(.3,1)}}
+      @keyframes flipC{0%{transform:rotate(30deg) scale(1,.45)}50%{transform:rotate(210deg) scale(1,.9)}100%{transform:rotate(390deg) scale(1,.45)}}
+      @keyframes spin{to{transform:rotate(360deg)}}
+      @keyframes pulse{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}
+      @keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+      @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+    </style>
   </defs>
-  <rect width="1400" height="420" rx="28" fill="url(#bg)"/>
-  <g opacity=".16" stroke="#73e0b4" fill="none"><path d="M720 0c110 90 110 230 0 420"/><path d="M920 0c-120 100-120 220 0 420"/><path d="M1050 0c80 90 80 240 0 420"/><circle cx="1050" cy="210" r="150"/><circle cx="1050" cy="210" r="90"/></g>
-  <g transform="translate(1050 210)" filter="url(#glow)"><circle r="54" fill="#101b2c" stroke="url(#mint)" stroke-width="3"/><path d="M0-38 10-10 38 0 10 10 0 38-10 10-38 0-10-10Z" fill="#73e0b4"/><circle r="9" fill="#101b2c" stroke="#b6f8dc" stroke-width="3"/></g>
-  <g fill="#73e0b4"><circle cx="832" cy="79" r="4"/><circle cx="1240" cy="126" r="4"/><circle cx="1190" cy="335" r="4"/></g>
-  <text x="92" y="105" fill="#73e0b4" font-family="ui-monospace,monospace" font-size="16" letter-spacing="4">OPEN-SOURCE CONTRIBUTION COMPASS</text>
-  <text x="88" y="205" fill="#edf7f3" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="70" font-weight="800" letter-spacing="-3">Find the work</text>
-  <text x="92" y="282" fill="#73e0b4" font-family="Georgia,serif" font-size="68" font-style="italic">worth doing.</text>
-  <text x="96" y="337" fill="#9fb5c2" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="20">Understand GitHub context. Track your journey. Ship meaningful contributions.</text>
-  <rect x="96" y="366" width="155" height="4" rx="2" fill="#73e0b4"/><rect x="265" y="366" width="62" height="4" rx="2" fill="#8176e8"/><rect x="341" y="366" width="31" height="4" rx="2" fill="#f0ae62"/>
+  <rect width="1400" height="440" rx="28" fill="url(#bg)"/>
+  <g opacity=".12" stroke="#c5cbd8"><path d="M0 110h1400M0 220h1400M0 330h1400"/><path d="M175 0v440M350 0v440M525 0v440M700 0v440M875 0v440M1050 0v440M1225 0v440"/></g>
+  <circle cx="1060" cy="220" r="190" fill="url(#glow)" class="pulse"/>
+  <ellipse class="ring r1" cx="1060" cy="220" rx="150" ry="150"/>
+  <ellipse class="ring r2" cx="1060" cy="220" rx="150" ry="150"/>
+  <ellipse class="ring r3" cx="1060" cy="220" rx="115" ry="115"/>
+  <g class="orbit"><circle cx="1210" cy="220" r="5" fill="#73e0b4"/><circle cx="910" cy="220" r="3.5" fill="#8b7be8"/><circle cx="1060" cy="70" r="4" fill="#b9f5dc"/></g>
+  <g class="orbit2"><circle cx="1060" cy="105" r="3" fill="#8b7be8"/><circle cx="1060" cy="335" r="4" fill="#73e0b4"/><circle cx="1175" cy="220" r="2.5" fill="#b9f5dc"/></g>
+  <g filter="url(#soft)"><circle cx="1060" cy="220" r="46" fill="#0a0d18" stroke="url(#mint)" stroke-width="3"/></g>
+  <path d="M1060 186l8 26 26 8-26 8-8 26-8-26-26-8 26-8Z" fill="#73e0b4" class="pulse"/>
+  <g fill="#73e0b4"><circle class="tw" cx="640" cy="70" r="2.5"/><circle class="tw" cx="760" cy="360" r="2"/><circle class="tw" cx="1320" cy="110" r="2.5"/><circle class="tw" cx="1300" cy="380" r="2"/><circle class="tw" cx="560" cy="390" r="2"/><circle class="tw" cx="840" cy="120" r="2"/></g>
+  <text x="92" y="120" fill="#73e0b4" font-family="ui-monospace,Consolas,monospace" font-size="15" letter-spacing="4">OPEN-SOURCE CONTRIBUTION COMPASS</text>
+  <text x="92" y="215" fill="url(#chrome)" font-family="Didot,'Bodoni 72','Bodoni Moda',Georgia,serif" font-size="84" font-weight="600">Find the work</text>
+  <text x="92" y="305" fill="url(#mint)" font-family="Didot,'Bodoni 72','Bodoni Moda',Georgia,serif" font-size="84" font-style="italic" font-weight="600">worth doing.</text>
+  <text x="94" y="356" fill="#9aa1b6" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="19">Understand a repository before you invest time. Track the work you choose.</text>
 </svg>

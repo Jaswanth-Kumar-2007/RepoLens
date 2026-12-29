@@ -124,7 +124,7 @@
 }
 
 .hero-demo::after {
-  content: "PUBLIC DATA  ·  READ ONLY";
+  content: "SAMPLE DATA  ·  READ ONLY";
   position: absolute;
   right: 18px;
   top: -34px;

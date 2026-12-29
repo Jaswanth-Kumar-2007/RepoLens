@@ -1,1 +1,30 @@
-<!doctype html><html><head><meta charset="UTF-8"><title>Repo Lens</title><link rel="stylesheet" href="popup.css"></head><body><header><span class="mark">◈</span><strong>repo<span>lens</span></strong><button id="settings">•••</button></header><main><p class="eyebrow">YOUR WORKSPACE</p><div class="tabs"><button class="selected" data-tab="work">Tracked work</button><button data-tab="bookmarks">Bookmarks</button><button data-tab="programs">Programs</button></div><section id="items"></section><button class="dashboard" id="dashboard">Open dashboard <span>↗</span></button></main><script src="popup-v2.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repo Lens</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><span class="lens3d" aria-hidden="true"><i></i><i></i><i></i><b></b></span><strong>repo<span>lens</span></strong><small>contribution compass</small></header>
+  <main>
+    <div class="scan-setting">
+      <div><b>GitHub scan</b><small>Show insights on GitHub pages</small></div>
+      <label class="switch"><input id="scan-toggle" type="checkbox" aria-label="Show Repo Lens insights on GitHub"><span></span></label>
+    </div>
+    <div class="auth-setting" id="auth"></div>
+    <p class="eyebrow">YOUR WORKSPACE</p>
+    <div class="tabs" role="tablist">
+      <button class="selected" role="tab" aria-selected="true" data-tab="work">Tracked work</button>
+      <button role="tab" aria-selected="false" data-tab="bookmarks">Bookmarks</button>
+      <button role="tab" aria-selected="false" data-tab="programs">Programs</button>
+    </div>
+    <section id="items" aria-live="polite"></section>
+    <button class="save-page" id="save-page">Save this page</button>
+    <button class="dashboard" id="dashboard">Open dashboard <span>↗</span></button>
+  </main>
+  <script src="repolens-config.js"></script>
+  <script src="popup-v2.js"></script>
+</body>
+</html>

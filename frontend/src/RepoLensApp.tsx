@@ -1,58 +1,247 @@
-import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './repolens.css'
 import './landing-foundation.css'
 import './landing-3d.css'
 import './programs.css'
-type View = 'overview' | 'work' | 'bookmarks' | 'programs'
-type Stage = 'Saved' | 'Working on it' | 'PR submitted' | 'Done'
-type WorkItem = { id: number; title: string; repo: string; type: 'Issue' | 'Pull request'; stage: Stage; labels: string[]; github: 'Open' | 'Merged' | 'Closed' | 'Draft'; updated: string; pr?: string }
-type Bookmark = { id: number; title: string; description: string; url: string; tags: string[]; program: string; date: string }
-// Demo records belong to the landing-page preview only. A real workspace starts empty.
-const initialWork: WorkItem[] = []
-const initialBookmarks: Bookmark[] = []
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8787/api'
-const programs = [
-  { name: 'GSoC 2026', short: 'G', color: 'violet', source: 'https://summerofcode.withgoogle.com/', description: 'A guided path from first contribution to a strong proposal.', tasks: ['Pick an organization and read its contribution guide', 'Make a meaningful contribution before submitting a proposal', 'Draft your proposal and request early feedback'] },
-  { name: 'LFX Mentorship', short: 'LFX', color: 'orange', source: 'https://www.linuxfoundation.org/about/mentorship-programs/', description: 'Find active Linux Foundation mentorships and prepare your application.', tasks: ['Review open mentorship terms and project prerequisites', 'Complete the required project-specific tasks', 'Save the application link and key deadlines'] },
-  { name: 'Outreachy', short: 'O', color: 'green', source: 'https://www.outreachy.org/apply/', description: 'Track the Outreachy application stages and your contribution log.', tasks: ['Choose a participating community and project', 'Submit an initial contribution during the contribution period', 'Keep a private log of contributions and feedback'] },
-  { name: 'Google Season of Docs', short: 'GSD', color: 'blue', source: 'https://developers.google.com/season-of-docs', description: 'Find technical writing projects with open-source organizations.', tasks: ['Review the program guide and organization projects', 'Confirm writing, tooling, and community prerequisites', 'Prepare a project proposal and communication plan'] },
-  { name: 'MLH Fellowship', short: 'MLH', color: 'violet', source: 'https://fellowship.mlh.io/', description: 'Build open-source software in a structured remote fellowship.', tasks: ['Choose a fellowship track and review eligibility', 'Prepare a portfolio and application materials', 'Practice collaborative, mentor-led delivery'] },
-  { name: 'Hacktoberfest', short: 'H', color: 'orange', source: 'https://hacktoberfest.com/', description: 'Discover community events and contribution opportunities each October.', tasks: ['Find participating projects and contribution rules', 'Make thoughtful, maintainer-friendly contributions', 'Keep links to accepted work and feedback'] },
-  { name: 'Rails Girls Summer of Code', short: 'RG', color: 'green', source: 'https://railsgirlssummerofcode.org/', description: 'A supported team-based path into open-source contribution.', tasks: ['Review the program format and team requirements', 'Choose a project and find a mentor or coach', 'Plan a sustainable contribution schedule'] },
-  { name: 'General contribution', short: 'G', color: 'blue', source: null, description: 'A flexible workspace for any open-source contribution journey.', tasks: ['Find a repository that matches your interests', 'Make a small first contribution', 'Keep notes and links ready for your next step'] },
-]
-function Icon({ name }: { name: string }) { const paths: Record<string, string> = { grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', briefcase: 'M9 6V4h6v2M4 8h16v11H4zM4 12h16M10 12v2h4v-2', bookmark: 'M6 4h12v17l-6-4-6 4z', layers: 'm12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 17l9 5 9-5', search: 'm20 20-4.5-4.5M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15', plus: 'M12 5v14M5 12h14', arrow: 'M5 12h14m-6-6 6 6-6 6', external: 'M14 5h5v5m0-5-8 8M19 14v5H5V5h5', github: 'M15 22v-4a4.8 4.8 0 0 0-1-3.5c3.3 0 6.8-1.6 6.8-7A5.4 5.4 0 0 0 19.4 4 5 5 0 0 0 19.3.5S17.7 0 15 1.8a13.4 13.4 0 0 0-6 0C6.3 0 4.7.5 4.7.5a5 5 0 0 0-.1 3.5A5.4 5.4 0 0 0 3.2 7.5c0 5.4 3.5 7 6.8 7A4.8 4.8 0 0 0 9 18v4', check: 'm5 12 4 4L19 6', x: 'M6 6l12 12M18 6 6 18', menu: 'M4 6h16M4 12h16M4 18h16' }; return <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name] || paths.grid} /></svg> }
-export default function RepoLensApp() {
-  const [landing, setLanding] = useState(() => new URLSearchParams(window.location.search).get('view') !== 'dashboard'), [view, setView] = useState<View>('overview'), [program, setProgram] = useState('GSoC 2026'), [customPrograms, setCustomPrograms] = useState<typeof programs>([]), [work, setWork] = useState(initialWork), [bookmarks, setBookmarks] = useState(initialBookmarks), [query, setQuery] = useState(''), [showAdd, setShowAdd] = useState(false), [addType, setAddType] = useState<'work' | 'bookmark'>('work'), [notice, setNotice] = useState(''), [hydrated, setHydrated] = useState(false), [workspaceMode, setWorkspaceMode] = useState<'loading' | 'local' | 'synced'>('loading'), [workspaceUser, setWorkspaceUser] = useState(''), [scanEnabled, setScanEnabled] = useState(() => localStorage.getItem('repolens-github-scan') !== 'off'), [mobileNav, setMobileNav] = useState(false)
-  const selectedProgram = [...programs, ...customPrograms].find((item) => item.name === program) || programs[0]
-  useEffect(() => { if (landing || !hydrated) return; const top = document.querySelector('.top-actions'); if (!top) return; top.querySelector('.session-action')?.remove(); const action = document.createElement('button'); action.className = 'session-action'; action.textContent = workspaceMode === 'synced' ? 'Sign out' : 'Sign in'; action.onclick = workspaceMode === 'synced' ? logout : login; top.prepend(action); const avatar = top.querySelector('.avatar.small'); if (avatar) { avatar.textContent = workspaceUser ? workspaceUser.slice(0, 2).toUpperCase() : '?'; avatar.setAttribute('title', workspaceMode === 'synced' ? 'Signed in — use Sign out' : 'Sign in with GitHub') } const heading = document.querySelector('.welcome h1'); if (heading && workspaceUser) heading.innerHTML = `Good morning, ${workspaceUser} <span class="wave">✦</span>`; const sync = document.querySelector('.welcome .ghost'); if (sync && workspaceUser) sync.textContent = `Signed in as ${workspaceUser}`; return () => action.remove() }, [landing, hydrated, workspaceMode, workspaceUser])
-  useEffect(() => { localStorage.setItem('repolens-github-scan', scanEnabled ? 'on' : 'off') }, [scanEnabled])
-  useEffect(() => { const syncScan = () => setScanEnabled(localStorage.getItem('repolens-github-scan') !== 'off'); window.addEventListener('storage', syncScan); return () => window.removeEventListener('storage', syncScan) }, [])
-  useEffect(() => { const sidebar = document.querySelector('.sidebar-bottom'); if (!sidebar || sidebar.querySelector('.scan-card')) return; const card = document.createElement('div'); card.className = 'scan-card'; const enabled = () => localStorage.getItem('repolens-github-scan') !== 'off'; const render = () => { card.innerHTML = `<span><strong>GitHub scan</strong><small>${enabled() ? 'Insights enabled' : 'Insights paused'}</small></span><button class="scan-switch ${enabled() ? 'on' : ''}" aria-label="Toggle GitHub scan" aria-pressed="${enabled()}"><i /></button>`; card.querySelector('button')?.addEventListener('click', () => { localStorage.setItem('repolens-github-scan', enabled() ? 'off' : 'on'); render() }) }; render(); sidebar.prepend(card); return () => card.remove() }, [landing])
-  useEffect(() => { async function loadWorkspace() { await Promise.resolve(); const saved = localStorage.getItem('repolens-workspace'); if (saved) { try { const value = JSON.parse(saved); if (value.mode === 'local') { if (Array.isArray(value.work)) setWork(value.work); if (Array.isArray(value.bookmarks)) setBookmarks(value.bookmarks); if (value.program) setProgram(value.program) } } catch { /* use an empty workspace */ } } try { const response = await fetch(`${API_URL}/workspace`, { credentials: 'include' }); const value = response.ok ? await response.json() : null; if (value?.mode === 'synced') { setWorkspaceMode('synced'); setWorkspaceUser(value.user || 'GitHub workspace'); setWork((value.workspace?.tracked || []).map((item: WorkItem) => ({ ...item, github: item.github || 'Open' }))); setBookmarks(value.workspace?.bookmarks || []); if (value.workspace?.programs?.[0]) setProgram(value.workspace.programs[0]) } else setWorkspaceMode('local') } catch { setWorkspaceMode('local') } setHydrated(true) } loadWorkspace() }, [])
-  useEffect(() => { if (!hydrated) return; localStorage.setItem('repolens-workspace', JSON.stringify({ mode: workspaceMode === 'synced' ? 'synced' : 'local', work, bookmarks, program })); if (workspaceMode !== 'synced') return; fetch(`${API_URL}/workspace`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'sync', items: work, bookmarks, programs: [program] }) }).then(async (response) => { if (!response.ok) return; const value = await response.json(); if (value.user) setWorkspaceUser(value.user) }).catch(() => undefined) }, [work, bookmarks, program, hydrated, workspaceMode])
-  const filteredWork = useMemo(() => work.filter((item) => `${item.title} ${item.repo} ${item.labels.join(' ')}`.toLowerCase().includes(query.toLowerCase())), [work, query])
-  const filteredBookmarks = useMemo(() => bookmarks.filter((item) => `${item.title} ${item.description} ${item.url}`.toLowerCase().includes(query.toLowerCase())), [bookmarks, query])
-  function flash(message: string) { setNotice(message); window.setTimeout(() => setNotice(''), 2600) }
-  function login() { window.location.assign(`${API_URL}/auth/github/start`) }
-  function cycleStage(id: number) { setWork((current) => current.map((item) => item.id === id ? { ...item, stage: item.stage === 'Saved' ? 'Working on it' : item.stage === 'Working on it' ? 'PR submitted' : item.stage === 'PR submitted' ? 'Done' : 'Saved' } : item)); flash('Progress updated') }
-  function addItem(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const data = new FormData(event.currentTarget), title = String(data.get('title') || ''); if (addType === 'work') setWork((current) => [{ id: Date.now(), title, repo: String(data.get('url') || 'github.com'), type: 'Issue', stage: 'Saved', labels: ['tracked'], github: 'Open', updated: 'Just now' }, ...current]); else setBookmarks((current) => [{ id: Date.now(), title, description: String(data.get('description') || ''), url: String(data.get('url') || ''), tags: ['saved'], program, date: 'Just now' }, ...current]); setShowAdd(false); flash(addType === 'work' ? 'Issue added to your workspace' : 'Bookmark saved') }
-  const openAdd = (type: 'work' | 'bookmark') => { setAddType(type); setShowAdd(true) }
-  async function logout() { await fetch(`${API_URL}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => undefined); localStorage.removeItem('repolens-workspace'); setWorkspaceMode('local'); setWorkspaceUser(''); setWork([]); setBookmarks([]); setLanding(true) }
-  if (!landing && !hydrated) return <div className="auth-loading">Loading your workspace…</div>
-  if (!landing && workspaceMode !== 'synced') return <LoginRequired onLogin={login} />
-  if (landing) return <Landing onEnter={() => setLanding(false)} onLogin={login} />
-  return <div className="app-shell"><aside className={mobileNav ? 'sidebar open' : 'sidebar'}><div className="brand"><span className="brand-mark"><span /></span><span>repo<span>lens</span></span></div><div className="workspace-label">YOUR WORKSPACE</div><nav>{([['overview', 'grid', 'Overview'], ['work', 'briefcase', 'Tracked work'], ['bookmarks', 'bookmark', 'Bookmarks'], ['programs', 'layers', 'Programs']] as const).map(([key, icon, label]) => <button className={`nav-item ${view === key ? 'active' : ''}`} onClick={() => { setView(key); setQuery(''); setMobileNav(false) }} key={key}><Icon name={icon} />{label}{key === 'work' && <b>{work.length}</b>}</button>)}</nav><div className="sidebar-bottom"><div className="sync-card"><span className="status-dot" /> {workspaceMode === 'synced' ? `Synced as ${workspaceUser}` : workspaceMode === 'local' ? 'Local workspace' : 'Loading workspace…'}</div><button className="profile" onClick={workspaceMode === 'synced' ? undefined : login}><span className="avatar">{workspaceMode === 'synced' ? 'GH' : '?'}</span><span><strong>{workspaceMode === 'synced' ? workspaceUser : 'Sign in with GitHub'}</strong><small>{workspaceMode === 'synced' ? 'Private synced workspace' : 'Data stays in this browser'}</small></span><span className="avatar">JK</span><span><strong>Jaswanth Kumar</strong><small>Personal workspace</small></span><span className="dots"></span></button></div></aside><main className="main"><header className="topbar"><button className="mobile-menu" aria-label="Open workspace navigation" onClick={() => setMobileNav((open) => !open)}><Icon name="menu" /></button><div className="breadcrumbs">Workspace <span>/</span> {view === 'overview' ? 'Overview' : view === 'work' ? 'Tracked work' : view === 'bookmarks' ? 'Bookmarks' : 'Programs'}</div><div className="top-actions"><button className="icon-button"><Icon name="search" /></button><button className="help">?</button><button className="avatar small">JK</button></div></header><div className="content">{view === 'overview' && <Overview work={work} bookmarks={bookmarks} program={selectedProgram} onNavigate={setView} onCycle={cycleStage} />}{view === 'work' && <section><PageHeading eyebrow="YOUR WORKSPACE" title="Tracked work" description="Keep a clear line from the first issue you save to the PR you ship." action="Track an issue" onAction={() => openAdd('work')} /><Toolbar query={query} setQuery={setQuery} filter="All work" /><div className="work-list">{filteredWork.map((item) => <WorkRow key={item.id} item={item} onCycle={cycleStage} />)}</div></section>}{view === 'bookmarks' && <section><PageHeading eyebrow="YOUR LIBRARY" title="Bookmarks" description="Save the pages worth coming back to, with enough context to make them useful." action="Save a page" onAction={() => openAdd('bookmark')} /><Toolbar query={query} setQuery={setQuery} filter="All bookmarks" /><div className="bookmark-grid">{filteredBookmarks.map((item) => <BookmarkCard key={item.id} item={item} />)}</div></section>}{view === 'programs' && <Programs items={[...programs, ...customPrograms]} selected={program} onSelect={(name) => { setProgram(name); flash(`${name} guidance selected`) }} onCreate={(item) => { setCustomPrograms((current) => [...current, item]); setProgram(item.name); flash(`${item.name} custom path created`) }} />}</div></main>{showAdd && <div className="modal-backdrop" onMouseDown={() => setShowAdd(false)}><form className="modal" onSubmit={addItem} onMouseDown={(event) => event.stopPropagation()}><div className="modal-head"><div><span className="eyebrow">ADD TO WORKSPACE</span><h2>{addType === 'work' ? 'Track an issue or PR' : 'Save a useful page'}</h2></div><button type="button" className="close" onClick={() => setShowAdd(false)}><Icon name="x" /></button></div><label>{addType === 'work' ? 'Issue or PR URL' : 'Page URL'}<input name="url" required placeholder={addType === 'work' ? 'https://github.com/org/repo/issues/123' : 'https://community.example.org/ideas'} /></label><label>{addType === 'work' ? 'Short title' : 'Title'}<input name="title" required placeholder={addType === 'work' ? 'What are you hoping to work on?' : 'Potential project ideas'} /></label>{addType === 'bookmark' && <label>Description<textarea name="description" placeholder="Why should you come back to this page?" /></label>}<button className="primary full" type="submit">{addType === 'work' ? 'Track item' : 'Save bookmark'} <Icon name="arrow" /></button></form></div>}{notice && <div className="toast"><span className="toast-check"><Icon name="check" /></span>{notice}</div>}</div>
+import './app.css'
+import './theme.css'
+import LensScene from './components/LensScene'
+import { useTilt } from './lib/useTilt'
+import Icon from './components/Icon'
+import Landing from './components/Landing'
+import { AddDialog, ProgramDialog } from './components/Dialogs'
+import type { AddKind } from './components/Dialogs'
+import { BookmarksView, Overview, ProgramsView, WorkView } from './components/Views'
+import type { View } from './components/Views'
+import { PROGRAMS, clearLocalWorkspaceData, loadChecklists, loadCustomPrograms, saveChecklists, saveCustomPrograms } from './data/programs'
+import type { Program } from './data/programs'
+import { ApiUnavailable, loadSession, normalizePageUrl, parseGithubWork, signInUrl, signOut, writeWorkspace } from './lib/workspace'
+import type { Stage, Workspace } from './lib/workspace'
+
+type Status = 'loading' | 'unavailable' | 'signed-out' | 'synced'
+const EMPTY: Workspace = { tracked: [], bookmarks: [], programs: [] }
+const NAV = [['overview', 'grid', 'Overview'], ['work', 'briefcase', 'Tracked work'], ['bookmarks', 'bookmark', 'Bookmarks'], ['programs', 'layers', 'Programs']] as const
+const TITLES: Record<View, string> = { overview: 'Overview', work: 'Tracked work', bookmarks: 'Bookmarks', programs: 'Programs' }
+const AUTH_ERRORS: Record<string, string> = {
+  expired: 'Your sign-in link expired. Please sign in with GitHub again.',
+  github: 'GitHub sign-in failed. Please try again in a moment.',
 }
-function Landing({ onEnter, onLogin }: { onEnter: () => void; onLogin: () => void }) { const [demo, setDemo] = useState('Repository insights'); return <div className="landing"><header className="landing-nav"><div className="landing-brand"><span className="brand-mark"><span /></span>repo<span>lens</span></div><nav><a href="#how">How it works</a><a href="#programs">Programs</a><a href="#install">Install</a></nav><button className="landing-login" onClick={onLogin}>Sign in with GitHub <Icon name="arrow" /></button></header><section className="hero"><div className="hero-copy"><span className="hero-kicker"><i /> OPEN-SOURCE CONTRIBUTION COMPASS</span><h1>Find the work<br /><em>worth doing.</em></h1><p>Repo Lens helps you choose promising issues, understand a repository's contribution path, and keep your progress moving from first contribution to shipped PR.</p><div className="hero-actions"><button className="landing-primary" onClick={onEnter}>Open your workspace <Icon name="arrow" /></button><button className="landing-secondary" onClick={() => document.querySelector('#install')?.scrollIntoView({ behavior: 'smooth' })}>Install extension</button></div><small className="hero-note"><span>""</span> Public GitHub insights work without an account</small></div><div className="hero-demo"><div className="demo-window"><div className="demo-bar"><span /><span /><span /><b>github.com/kde/community</b></div><div className="demo-page"><div className="fake-tabs">Code &nbsp; Issues &nbsp; Pull requests &nbsp; Discussions</div><div className="fake-repo"><div className="fake-avatar">K</div><div><strong>kde/community</strong><small>Community resources for KDE contributors</small></div></div><div className="lens-panel"><div className="lens-head"><span className="mini-mark">-</span><strong>repo lens</strong><span className="data-pill">Public data</span></div><div className="lens-title">A welcoming place to start</div><p>12 of 18 recent outside PRs were merged. This is a directional signal, not a promise about your PR.</p><div className="lens-stats"><b>12 <small>merged</small></b><b>4 <small>closed</small></b><b>2 <small>waiting</small></b></div><div className="lens-link">- Read the contribution guide</div></div></div></div><div className="floating-note"><span>"</span><div><b>Clear context, better choices.</b><small>Make your next contribution count.</small></div></div></div></section><section className="demo-section" id="how"><div className="section-intro"><span className="hero-kicker">SEE IT IN ACTION</span><h2>One workspace for the whole journey.</h2><p>From the first "is this issue available? to the moment your PR is merged, Repo Lens keeps the useful context close.</p></div><div className="demo-tabs">{['Repository insights', 'Issue tracking', 'Program guidance'].map((item) => <button className={demo === item ? 'active' : ''} onClick={() => setDemo(item)} key={item}>{item}</button>)}</div><div className="demo-callout"><span className="callout-icon">{demo === 'Repository insights' ? '-' : demo === 'Issue tracking' ? '""' : '"'}</span><div><span className="hero-kicker">{demo.toUpperCase()}</span><h3>{demo === 'Repository insights' ? 'Know what you are walking into.' : demo === 'Issue tracking' ? 'Keep GitHub facts and your progress separate.' : 'A clearer path from interest to application.'}</h3><p>{demo === 'Repository insights' ? 'See outside-contributor PR activity, merge patterns, beginner issues, and the methodology behind the signal.' : demo === 'Issue tracking' ? 'Track an issue or PR, add notes, link work, and move through personal stages without changing GitHub state.' : 'Switch between GSoC, LFX Mentorship, Outreachy, or a custom program and get the right checklist.'}</p></div><button onClick={onEnter}>Try the dashboard <Icon name="arrow" /></button></div></section><section className="install-section" id="install"><div><span className="hero-kicker">READY WHEN YOU ARE</span><h2>Bring Repo Lens to GitHub.</h2><p>Load the extension in Chrome or Edge while store listings are being prepared. No account is needed to explore public repository insights.</p></div><div className="install-steps"><div><b>01</b><strong>Download the folder</strong><span>Clone Repo Lens and open the extension directory.</span></div><div><b>02</b><strong>Load unpacked</strong><span>Open your browsers extensions page and enable Developer mode.</span></div><div><b>03</b><strong>Start exploring</strong><span>Visit a public GitHub repository, issue, or pull request.</span></div></div></section><footer>Repo Lens <span>|</span> Open-source contribution workspace <span>|</span> <button onClick={onEnter}>Open dashboard</button></footer></div> }
-function PageHeading({ eyebrow, title, description, action, onAction }: { eyebrow: string; title: string; description: string; action: string; onAction: () => void }) { return <div className="page-heading"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></div><button className="primary" onClick={onAction}><Icon name="plus" /> {action}</button></div> }
-function Toolbar({ query, setQuery, filter }: { query: string; setQuery: (value: string) => void; filter: string }) { return <div className="toolbar"><div className="search"><Icon name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your workspace..." /></div><button className="filter">{filter} <span>'</span></button></div> }
-function WorkRow({ item, onCycle }: { item: WorkItem; onCycle: (id: number) => void }) { return <article className="work-row"><div className="repo-icon"><Icon name={item.type === 'Issue' ? 'github' : 'arrow'} /></div><div className="work-main"><div className="work-title"><h3>{item.title}</h3><span className={`github-state ${item.github.toLowerCase().replace(' ', '-')}`}><i /> {item.github}</span></div><p className="repo-name">{item.repo} <span>|</span> {item.type} {item.pr && <><span>|</span> {item.pr}</>}</p><div className="tags">{item.labels.map((label) => <span key={label}>{label}</span>)}</div></div><div className="work-meta"><small>Personal progress</small><button className={`stage stage-${item.stage.replaceAll(' ', '-').toLowerCase()}`} onClick={() => onCycle(item.id)}>{item.stage} <span>'</span></button><small>{item.updated}</small></div><button className="row-more"></button></article> }
-function BookmarkCard({ item }: { item: Bookmark }) { return <article className="bookmark-card"><div className="bookmark-top"><span className="site-icon">-</span><button className="row-more"></button></div><h3>{item.title}</h3><p>{item.description}</p><a href={`https://${item.url}`} target="_blank" rel="noreferrer">{item.url} <Icon name="external" /></a><div className="bookmark-foot"><span>{item.program}</span><small>{item.date}</small></div></article> }
-function Overview({ work, bookmarks, program, onNavigate, onCycle }: { work: WorkItem[]; bookmarks: Bookmark[]; program: typeof programs[number]; onNavigate: (view: View) => void; onCycle: (id: number) => void }) { return <><div className="welcome"><div><span className="eyebrow">TUESDAY, DECEMBER 29, 2026</span><h1>Good morning, Jaswanth<span className="wave">"</span></h1><p>Heres a focused look at your open-source journey.</p></div><button className="ghost"><span className="status-dot" /> All changes synced</button></div><div className="stats"><Stat icon="briefcase" cls="violet-bg" value={work.length} label="Tracked items" note="+2 this week" /><Stat icon="bookmark" cls="orange-bg" value={bookmarks.length} label="Saved pages" note="+1 this week" /><Stat icon="check" cls="green-bg" value="1" label="Contribution shipped" note="Keep going" muted /></div><div className="overview-grid"><section className="panel"><div className="panel-heading"><div><span className="eyebrow">IN PROGRESS</span><h2>Tracked work</h2></div><button className="text-button" onClick={() => onNavigate('work')}>View all <Icon name="arrow" /></button></div>{work.slice(0, 3).map((item) => <WorkRow key={item.id} item={item} onCycle={onCycle} />)}</section><aside className="panel program-panel"><span className="eyebrow">YOUR CURRENT PATH</span><div className="program-title"><span className="program-logo violet">G</span><div><h2>{program.name}</h2><p>Contribution track</p></div><button className="row-more"></button></div><p className="program-copy">{program.description}</p><div className="progress-label"><span>Journey progress</span><b>42%</b></div><div className="progress"><i /></div><ul>{program.tasks.map((task, index) => <li key={task} className={index === 0 ? 'complete' : ''}><span>{index === 0 ? '""' : index + 1}</span>{task}</li>)}</ul><button className="secondary" onClick={() => onNavigate('programs')}>View program guide <Icon name="arrow" /></button></aside></div><section className="next-step"><span className="next-icon">"</span><div><span className="eyebrow">A GOOD NEXT STEP</span><h2>Make your first contribution count</h2><p>Pick one of your saved issues and leave a small, reviewable improvement. Momentum starts with one.</p></div><button className="text-button" onClick={() => onNavigate('work')}>Open tracked work <Icon name="arrow" /></button></section></> }
-function Stat({ icon, cls, value, label, note, muted }: { icon: string; cls: string; value: string | number; label: string; note: string; muted?: boolean }) { return <div><span className={`stat-icon ${cls}`}><Icon name={icon} /></span><div><strong>{value}</strong><small>{label}</small></div><em className={muted ? 'muted' : ''}>{note}</em></div> }
-function Programs({ items, selected, onSelect, onCreate }: { items: typeof programs; selected: string; onSelect: (name: string) => void; onCreate: (item: typeof programs[number]) => void }) { return <section><div className="programs-intro"><span className="eyebrow">CONTRIBUTION PATHS</span><h1>Choose a path that fits your goals.</h1><p>Repo Lens adapts your workspace to the program you're preparing for. You can change this anytime.</p></div><div className="program-cards">{items.map((item) => <button className={`program-card ${selected === item.name ? 'selected' : ''}`} onClick={() => onSelect(item.name)} key={item.name}><span className={`program-logo ${item.color}`}>{item.short}</span><span className="program-card-content"><strong>{item.name}</strong><span>{item.description}</span>{item.source && <a href={item.source} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>Official source -</a>}<small>{item.tasks.length} recommended steps <Icon name="arrow" /></small></span>{selected === item.name && <span className="selected-check"><Icon name="check" /></span>}</button>)}</div><div className="custom-program"><div><span className="eyebrow">CANT FIND YOUR PROGRAM?</span><h2>Create a custom contribution path</h2><p>Add an official link, a personal checklist, and the projects you want to follow.</p></div><button className="secondary" onClick={() => { const name = window.prompt('Name your custom program'); if (name?.trim()) onCreate({ name: name.trim(), short: 'C', color: 'blue', source: window.prompt('Official program URL (optional)') || null, description: 'A user-defined contribution path.', tasks: ['Add a first checklist item', 'Save a relevant project', 'Keep progress notes'] }) }}>Create custom path <Icon name="plus" /></button></div></section> }
 
+// ?auth_error=… comes back from the API after a failed OAuth round trip.
+function consumeAuthError(): string {
+  const params = new URLSearchParams(window.location.search)
+  const code = params.get('auth_error')
+  if (code) {
+    params.delete('auth_error')
+    const query = params.toString()
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
+  }
+  return code ? AUTH_ERRORS[code] || 'Sign-in failed. Please try again.' : ''
+}
 
-function LoginRequired({ onLogin }: { onLogin: () => void }) { return <div className="auth-gate"><div className="auth-gate-card"><span className="brand-mark"><span /></span><span className="eyebrow">PRIVATE WORKSPACE</span><h1>Sign in to continue.</h1><p>Your tracked work, bookmarks, notes, and program progress belong to your GitHub account. Public repository insights remain available without signing in.</p><button className="primary" onClick={onLogin}><Icon name="github" /> Sign in with GitHub</button><small>Repo Lens never changes GitHub content.</small></div></div> }
+export default function RepoLensApp() {
+  const [authNotice] = useState(consumeAuthError)
+  const [landing, setLanding] = useState(() => new URLSearchParams(window.location.search).get('view') !== 'dashboard' && !authNotice)
+  const [status, setStatus] = useState<Status>('loading')
+  const [user, setUser] = useState('')
+  const [workspace, setWorkspace] = useState<Workspace>(EMPTY)
+  const [view, setView] = useState<View>(() => (['overview', 'work', 'bookmarks', 'programs'] as const).find((name) => name === window.location.hash.slice(1)) || 'overview')
+  const [dialog, setDialog] = useState<AddKind | 'program' | null>(null)
+  const [notice, setNotice] = useState('')
+  const [mobileNav, setMobileNav] = useState(false)
+  const [customPrograms, setCustomPrograms] = useState<Program[]>(loadCustomPrograms)
+  const [checklists, setChecklists] = useState(loadChecklists)
+  useTilt()
+  const noticeTimer = useRef<number | undefined>(undefined)
+
+  const flash = useCallback((message: string) => {
+    setNotice(message)
+    window.clearTimeout(noticeTimer.current)
+    noticeTimer.current = window.setTimeout(() => setNotice(''), 3200)
+  }, [])
+
+  const refresh = useCallback(async () => {
+    try {
+      const session = await loadSession()
+      if (session.mode === 'synced') { setUser(session.user); setWorkspace(session.workspace); setStatus('synced') } else setStatus('signed-out')
+    } catch (error) {
+      // Keep showing what we have when only a background refresh fails.
+      setStatus((current) => (current === 'synced' && error instanceof ApiUnavailable ? current : 'unavailable'))
+    }
+  }, [])
+
+  // Load the workspace when the dashboard opens, and again when the tab regains
+  // focus so items saved from the extension appear without a manual reload.
+  useEffect(() => {
+    if (landing) return
+    setStatus((current) => (current === 'synced' ? current : 'loading'))
+    void refresh()
+    const onVisible = () => { if (document.visibilityState === 'visible') void refresh() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [landing, refresh])
+
+  const programs = useMemo(() => [...PROGRAMS, ...customPrograms], [customPrograms])
+  const selectedName = workspace.programs[0] || PROGRAMS[0].name
+  const program = programs.find((item) => item.name === selectedName) || PROGRAMS[0]
+
+  // Optimistic write: show the change now, take the server's answer when it
+  // arrives, and re-sync from the server if the write fails.
+  async function commit(optimistic: (current: Workspace) => Workspace, update: Record<string, unknown>, success?: string) {
+    setWorkspace(optimistic)
+    try {
+      setWorkspace(await writeWorkspace(update))
+      if (success) flash(success)
+    } catch (error) {
+      flash(error instanceof Error ? error.message : 'Could not save your change')
+      void refresh()
+    }
+  }
+
+  const stamp = () => new Date().toISOString()
+  const setStage = (id: string, stage: Stage) => {
+    const item = workspace.tracked.find((entry) => entry.id === id)
+    if (!item) return
+    const next = { ...item, stage, updatedAt: stamp() }
+    void commit((current) => ({ ...current, tracked: current.tracked.map((entry) => (entry.id === id ? next : entry)) }), { action: 'upsert', item: next }, `Moved to “${stage}”`)
+  }
+  const removeWork = (id: string) => void commit((current) => ({ ...current, tracked: current.tracked.filter((entry) => entry.id !== id) }), { action: 'delete', id }, 'Removed from tracked work')
+  const removeBookmark = (id: string) => void commit((current) => ({ ...current, bookmarks: current.bookmarks.filter((entry) => entry.id !== id) }), { action: 'delete-bookmark', id }, 'Bookmark removed')
+
+  function submitAdd(kind: AddKind, values: Record<string, string>): string | null {
+    const tags = values.tags.split(',').map((tag) => tag.trim()).filter(Boolean)
+    if (kind === 'work') {
+      const parsed = parseGithubWork(values.url)
+      if (!parsed) return 'Enter a GitHub issue or pull request URL, like https://github.com/org/repo/issues/123.'
+      const existing = workspace.tracked.find((entry) => entry.id === parsed.id)
+      const item = { id: parsed.id, kind: parsed.kind, title: values.title || existing?.title || `${parsed.repo}#${parsed.number}`, repo: parsed.repo, url: parsed.url, stage: existing?.stage || 'Saved', githubState: existing?.githubState || 'Open', notes: values.notes || existing?.notes || '', tags: tags.length ? tags : existing?.tags || [], updatedAt: stamp() } as const
+      void commit((current) => ({ ...current, tracked: [item, ...current.tracked.filter((entry) => entry.id !== item.id)] }), { action: 'upsert', item }, existing ? 'Already tracked — details updated' : 'Added to your workspace')
+    } else {
+      const url = normalizePageUrl(values.url)
+      if (!url) return 'Enter a valid web address (http or https).'
+      const id = `bookmark:${url}`
+      const existing = workspace.bookmarks.find((entry) => entry.id === id)
+      const item = { id, url, title: values.title || existing?.title || url, description: values.description || existing?.description || '', tags: tags.length ? tags : existing?.tags || [], program: existing?.program || program.name, savedAt: stamp() }
+      void commit((current) => ({ ...current, bookmarks: [item, ...current.bookmarks.filter((entry) => entry.id !== id)] }), { bookmark: item }, existing ? 'Bookmark updated' : 'Bookmark saved')
+    }
+    setDialog(null)
+    return null
+  }
+
+  function selectProgram(name: string) {
+    void commit((current) => ({ ...current, programs: [name] }), { programs: [name] }, `${name} guidance selected`)
+  }
+  function createProgram(values: { name: string; source: string; tasks: string[] }) {
+    const created: Program = { name: values.name, short: values.name.slice(0, 2).toUpperCase(), color: 'blue', source: values.source || null, description: 'A user-defined contribution path.', tasks: values.tasks.length ? values.tasks : ['Add a first checklist item', 'Save a relevant project', 'Keep progress notes'], custom: true }
+    const next = [...customPrograms, created]
+    setCustomPrograms(next)
+    saveCustomPrograms(next)
+    setDialog(null)
+    selectProgram(created.name)
+  }
+  function toggleTask(index: number) {
+    const done = new Set(checklists[program.name] || [])
+    if (done.has(index)) done.delete(index); else done.add(index)
+    const next = { ...checklists, [program.name]: [...done].sort() }
+    setChecklists(next)
+    saveChecklists(next)
+  }
+
+  async function logout() {
+    await signOut()
+    clearLocalWorkspaceData()
+    setCustomPrograms([])
+    setChecklists({})
+    setWorkspace(EMPTY)
+    setUser('')
+    setStatus('signed-out')
+    setLanding(true)
+    window.history.replaceState(null, '', window.location.pathname)
+  }
+  const login = () => window.location.assign(signInUrl())
+  const enter = () => { window.history.replaceState(null, '', '?view=dashboard'); setLanding(false) }
+
+  if (landing) return <Landing onEnter={enter} onLogin={login} notice={authNotice} />
+  if (status === 'loading') return <div className="auth-loading" role="status">Loading your workspace…</div>
+  if (status === 'unavailable') return <ApiDown onRetry={() => { setStatus('loading'); void refresh() }} onBack={() => setLanding(true)} />
+  if (status === 'signed-out') return <LoginRequired onLogin={login} onBack={() => setLanding(true)} notice={authNotice} />
+
+  const initials = user.slice(0, 2).toUpperCase() || 'GH'
+  return (
+    <div className="app-shell">
+      <aside className={mobileNav ? 'sidebar open' : 'sidebar'}>
+        <div className="brand"><span className="brand-mark"><span /></span><span>repo<span>lens</span></span></div>
+        <div className="workspace-label">YOUR WORKSPACE</div>
+        <nav aria-label="Workspace">
+          {NAV.map(([key, icon, label]) => (
+            <button className={`nav-item ${view === key ? 'active' : ''}`} aria-current={view === key ? 'page' : undefined} onClick={() => { setView(key); setMobileNav(false); window.history.replaceState(null, '', `#${key}`) }} key={key}>
+              <Icon name={icon} />{label}{key === 'work' && <b>{workspace.tracked.length}</b>}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="sync-card"><span className="status-dot" /> Synced as {user}</div>
+          <div className="profile">
+            <span className="avatar">{initials}</span>
+            <span><strong>{user}</strong><small>Private synced workspace</small></span>
+            <button className="session-action" onClick={() => void logout()}>Sign out</button>
+          </div>
+        </div>
+      </aside>
+      {mobileNav && <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setMobileNav(false)} />}
+      <main className="main">
+        <header className="topbar">
+          <button className="mobile-menu" aria-label="Toggle workspace navigation" aria-expanded={mobileNav} onClick={() => setMobileNav((open) => !open)}><Icon name="menu" /></button>
+          <div className="breadcrumbs">Workspace <span>/</span> {TITLES[view]}</div>
+          <div className="top-actions">
+            <button className="session-action" onClick={() => setLanding(true)}>Home</button>
+            <span className="avatar small" title={user}>{initials}</span>
+          </div>
+        </header>
+        <div className="content">
+          {view === 'overview' && <Overview user={user} work={workspace.tracked} bookmarks={workspace.bookmarks} program={program} checked={checklists[program.name] || []} onToggleTask={toggleTask} onNavigate={setView} onStage={setStage} />}
+          {view === 'work' && <WorkView work={workspace.tracked} onStage={setStage} onDelete={removeWork} onAdd={() => setDialog('work')} />}
+          {view === 'bookmarks' && <BookmarksView bookmarks={workspace.bookmarks} onDelete={removeBookmark} onAdd={() => setDialog('bookmark')} />}
+          {view === 'programs' && <ProgramsView items={programs} selected={program.name} onSelect={selectProgram} onCreate={() => setDialog('program')} />}
+        </div>
+      </main>
+      {(dialog === 'work' || dialog === 'bookmark') && <AddDialog kind={dialog} onClose={() => setDialog(null)} onSubmit={(values) => submitAdd(dialog, values)} />}
+      {dialog === 'program' && <ProgramDialog existing={programs.map((item) => item.name)} onClose={() => setDialog(null)} onSubmit={createProgram} />}
+      {notice && <div className="toast" role="status"><span className="toast-check"><Icon name="check" /></span>{notice}</div>}
+    </div>
+  )
+}
+
+function LoginRequired({ onLogin, onBack, notice }: { onLogin: () => void; onBack: () => void; notice?: string }) {
+  return (
+    <div className="auth-gate">
+      <LensScene />
+      <div className="auth-gate-card">
+        <span className="brand-mark"><span /></span>
+        <span className="eyebrow">PRIVATE WORKSPACE</span>
+        <h1>Sign in to continue.</h1>
+        <p>Your tracked work, bookmarks, notes, and program progress belong to your GitHub account. Public repository insights remain available without signing in.</p>
+        {notice && <p className="form-error" role="alert">{notice}</p>}
+        <button className="primary" onClick={onLogin}><Icon name="github" /> Sign in with GitHub</button>
+        <button className="text-button center" onClick={onBack}>Back to home</button>
+        <small>Repo Lens never changes GitHub content.</small>
+      </div>
+    </div>
+  )
+}
+
+function ApiDown({ onRetry, onBack }: { onRetry: () => void; onBack: () => void }) {
+  return (
+    <div className="auth-gate">
+      <LensScene />
+      <div className="auth-gate-card">
+        <span className="brand-mark"><span /></span>
+        <span className="eyebrow">CONNECTION PROBLEM</span>
+        <h1>We can't reach Repo Lens.</h1>
+        <p>The workspace service didn't respond. It may be waking up (free hosting sleeps when idle) or you may be offline. Your saved data is safe.</p>
+        <button className="primary" onClick={onRetry}>Try again</button>
+        <button className="text-button center" onClick={onBack}>Back to home</button>
+      </div>
+    </div>
+  )
+}

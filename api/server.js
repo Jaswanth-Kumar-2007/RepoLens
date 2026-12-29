@@ -1,13 +1,7 @@
-import http from 'node:http'
-import fs from 'node:fs/promises'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+// Deprecated entry point. The old unauthenticated server that lived here trusted
+// a client-supplied X-User-Id header and allowed any origin; it was removed.
+// This file now starts the real server so nothing can run the insecure one.
+import { createApp } from './server-auth.js'
 
-const root = path.dirname(fileURLToPath(import.meta.url)), port = Number(process.env.PORT || 8787), file = process.env.DATABASE_PATH || path.join(root, 'data', 'workspaces.json')
-const empty = () => ({ tracked: [], bookmarks: [], programs: ['GSoC 2026'] })
-async function readAll() { try { return JSON.parse(await fs.readFile(file, 'utf8')) } catch { return {} } }
-async function writeAll(value) { await fs.mkdir(path.dirname(file), { recursive: true }); await fs.writeFile(file, JSON.stringify(value, null, 2)) }
-function body(request) { return new Promise((resolve, reject) => { let result = ''; request.on('data', (chunk) => { result += chunk }); request.on('end', () => { try { resolve(result ? JSON.parse(result) : {}) } catch { reject(new Error('Invalid JSON')) } }) }) }
-function json(response, status, value) { response.writeHead(status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, X-User-Id', 'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS' }); response.end(JSON.stringify(value)) }
-const server = http.createServer(async (request, response) => { if (request.method === 'OPTIONS') return json(response, 204, {}); if (request.url === '/api/health') return json(response, 200, { ok: true, service: 'Repo Lens local API' }); if (request.url !== '/api/workspace') return json(response, 404, { error: 'Not found' }); const user = request.headers['x-user-id'] || 'signed-out-local'; const all = await readAll(); all[user] ||= empty(); try { if (request.method === 'GET') return json(response, 200, { user, workspace: all[user], syncedAt: new Date().toISOString() }); if (request.method === 'PUT') { const update = await body(request); if (update.items) all[user].tracked = update.items; if (update.action === 'upsert' && update.item) { const list = all[user].tracked, index = list.findIndex((item) => item.id === update.item.id); index === -1 ? list.push(update.item) : list[index] = { ...list[index], ...update.item } } if (update.action === 'delete') all[user].tracked = all[user].tracked.filter((item) => item.id !== update.id); if (update.bookmarks) all[user].bookmarks = update.bookmarks; if (update.bookmark) all[user].bookmarks = [...all[user].bookmarks.filter((item) => item.id !== update.bookmark.id), update.bookmark]; if (update.programs) all[user].programs = update.programs; await writeAll(all); return json(response, 200, { user, workspace: all[user], syncedAt: new Date().toISOString() }) } return json(response, 405, { error: 'Method not allowed' }) } catch (error) { return json(response, 400, { error: error.message }) } })
+const { server, port } = createApp()
 server.listen(port, () => console.log(`Repo Lens API listening on http://localhost:${port}`))

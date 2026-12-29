@@ -258,3 +258,8 @@
 }
 
 
+
+/* A faint mint glow on the mark gives the panel a little depth in both GitHub themes. */
+.mark {
+  box-shadow: 0 0 8px rgba(115, 224, 180, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}

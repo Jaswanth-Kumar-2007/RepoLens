@@ -20,8 +20,10 @@ npm run lint
 npm run build
 
 cd ../api
-npm install
 npm test
+
+cd ../extension
+node --test tests/verdict-policy.test.js
 ```
 
 Keep all secrets out of Git. The committed `.env.example` files are templates only.
@@ -36,7 +38,7 @@ The production domains for this deployment are already filled in below. If you l
 | Backend origin | Render service **onrender.com** URL, without a path or trailing slash | `https://repolens-whz8.onrender.com` | API health checks, extension host permission |
 | Frontend API URL | Backend origin plus `/api` | `https://repolens-whz8.onrender.com/api` | Vercel `VITE_API_URL` |
 | OAuth callback | Backend origin plus `/api/auth/github/callback` | `https://repolens-whz8.onrender.com/api/auth/github/callback` | `GITHUB_REDIRECT_URI`, GitHub OAuth callback |
-| Extension workspace URL | Backend origin plus `/api/workspace` | `https://repolens-whz8.onrender.com/api/workspace` | `extension/background.js` |
+| Extension workspace URL | Backend origin plus `/api/workspace` | `https://repolens-whz8.onrender.com/api/workspace` | `extension/repolens-config.js` |
 
 Use `https://repo-lens-chi-two.vercel.app` for the production OAuth app, not a temporary Vercel preview URL. Vercel preview URLs should use a separate Preview `VITE_API_URL` and a separate OAuth app if you need preview login testing.
 
@@ -85,7 +87,7 @@ ALLOW_DEV_IDENTITY=false
 DATABASE_PATH=/var/data/workspaces.json
 ```
 
-Do not set `ALLOW_DEV_IDENTITY=true` in production. That option accepts a caller-provided identity and is only for local API testing.
+In production the API refuses to start unless `SESSION_SECRET` is at least 32 characters. Set `TRUST_PROXY=true` on Render so the built-in rate limiter sees real client IPs. Do not set `ALLOW_DEV_IDENTITY=true` in production. That option accepts a caller-provided identity and is only for local API testing.
 
 ### GitHub OAuth application
 
@@ -226,27 +228,22 @@ Redeploy after adding or changing a `VITE_` variable. Vite embeds these values i
 Open the generated Vercel URL and verify:
 
 - the landing page loads;
-- `?view=dashboard` opens the dashboard preview;
-- the dashboard remains usable if the API is unavailable, using local browser data;
+- `?view=dashboard` opens the dashboard (or the sign-in gate);
+- the dashboard shows a clear "can't reach Repo Lens" screen with a retry button if the API is asleep or down;
 - the browser network panel shows requests going to the Render API URL rather than `localhost`.
 
 If a custom domain is added, change `WEB_ORIGIN` and the GitHub OAuth **Homepage URL** to that domain, then redeploy the API and website.
 
 ## 4. Production extension configuration
 
-The unpacked extension intentionally works locally without an account, but its current workspace bridge has a local API fallback hardcoded in `extension/background.js`:
+The extension's API and dashboard URLs live in one file, `extension/repolens-config.js`:
 
 ```js
-const WORKSPACE_API = 'http://localhost:8787/api/workspace';
+apiBase: 'https://repolens-whz8.onrender.com/api',
+dashboardUrl: 'https://repo-lens-chi-two.vercel.app/?view=dashboard',
 ```
 
-Before publishing a production ZIP, change this to the deployed endpoint:
-
-```js
-const WORKSPACE_API = 'https://repolens-whz8.onrender.com/api/workspace';
-```
-
-Then update `extension/manifest.json` so `host_permissions` includes the Render API origin:
+Change both values if you rename the Render service or Vercel project, then make sure `extension/manifest.json` lists the API origin in `host_permissions`:
 
 ```json
 "host_permissions": [
@@ -256,7 +253,7 @@ Then update `extension/manifest.json` so `host_permissions` includes the Render 
 ]
 ```
 
-Do not leave the production extension pointed only at `localhost`. Repackage it from the repository root:
+For local development, temporarily point `apiBase` at `http://localhost:8787/api` and add `http://localhost:8787/*` to `host_permissions`; revert both before packaging. Repackage from the repository root:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/package-extension.ps1
@@ -274,7 +271,7 @@ The website and API are on different origins (`vercel.app` and `onrender.com`). 
 4. `GET /api/workspace` returns `mode: "synced"` after login.
 5. A workspace edit made in the website is visible when the extension is reopened.
 
-If the cookie is rejected in a cross-site deployment, update the production cookie policy in `api/session.js` to use `SameSite=None; Secure` for HTTPS deployments while retaining `SameSite=Lax` for local development. Never weaken the cookie by removing `HttpOnly`.
+The API already sends `SameSite=None; Secure` when `WEB_ORIGIN` is an https URL and `SameSite=Lax` for local development. If a browser still rejects the cookie, it is blocking third-party cookies for `onrender.com`; the durable fix is to serve the API from a subdomain of the website's domain (for example `api.example.com`). Never weaken the cookie by removing `HttpOnly`.
 
 ## 6. Smoke-test checklist
 
@@ -282,7 +279,7 @@ Run this checklist against the deployed URLs:
 
 - [ ] `https://repolens-whz8.onrender.com/api/health` returns a successful health response.
 - [ ] The Vercel landing page loads over HTTPS.
-- [ ] The dashboard opens and shows its local/demo empty or populated state.
+- [ ] The dashboard shows the sign-in gate when signed out and your workspace after GitHub sign-in.
 - [ ] Signed-out public GitHub insights still work in the unpacked extension.
 - [ ] GitHub OAuth redirects to GitHub and returns to the Vercel URL.
 - [ ] `/api/workspace` is `local` before login and `synced` after login.
@@ -312,7 +309,7 @@ The JSON file was stored on ephemeral disk. Attach a persistent disk and set `DA
 
 ### The extension cannot reach the deployed API
 
-Check `WORKSPACE_API`, `manifest.json` host permissions, the extension service worker console, and the API CORS response. Rebuild the ZIP after every production endpoint change.
+Check `apiBase` in `extension/repolens-config.js`, `manifest.json` host permissions, the extension service worker console, and the API CORS response. Rebuild the ZIP after every production endpoint change.
 
 ## References
 

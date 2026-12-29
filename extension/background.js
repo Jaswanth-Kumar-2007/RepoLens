@@ -86,7 +86,7 @@ async function hasBudget(calls, key) {
 // reset and asks again on its own.
 // No fallback on purpose. The old one (the newest-100 pulls list) held only
 // PRs too young to judge on busy repos, so every search failure came out as
-// "not enough PRs Â· 0 of 0" and was cached for a day.
+// "not enough PRs · 0 of 0" and was cached for a day.
 async function searchPullRequests(query, order, perPage = CFG.prSampleSize) {
   const limited = (resetAt) => new ApiError('searchLimited', { resetAt });
   try {
@@ -475,47 +475,116 @@ async function pruneCache() {
 chrome.runtime.onStartup.addListener(pruneCache);
 chrome.runtime.onInstalled.addListener(pruneCache);
 
-importScripts('issue.js', 'pr.js');
+importScripts('issue.js', 'pr.js', 'repolens-config.js');
 
-// Repo Lens workspace bridge. The authenticated user is supplied by the
-// server-side session in production; signed-out browser actions use the
-// browser-local workspace adapter and never change GitHub.
-const WORKSPACE_API = 'https://repolens-whz8.onrender.com/api/workspace';
-const AUTH_API = 'https://repolens-whz8.onrender.com/api';
+// Repo Lens workspace bridge. When the user is signed in to Repo Lens (a
+// server-validated GitHub OAuth session cookie), tracked work and bookmarks sync
+// to their account. Otherwise they are kept in this browser and uploaded the
+// next time the worker sees a signed-in session. Nothing here writes to GitHub.
+const { apiBase: API_BASE } = RepoLensConfig;
+const WORKSPACE_API = `${API_BASE}/workspace`;
+const LOCAL_KEY = 'repolensLocalWorkspace';
+const emptyWorkspace = () => ({ tracked: [], bookmarks: [], programs: ['GSoC 2026'] });
+
+async function callApi(url, init = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const res = await fetch(url, { credentials: 'include', ...init, signal: ctrl.signal });
+    return { ok: res.ok, status: res.status, body: await res.json().catch(() => null) };
+  } catch {
+    return { ok: false, status: 0, body: null }; // offline, timeout or the API is asleep
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Local read-modify-write cycles must not interleave (two quick clicks used to lose one).
+let localQueue = Promise.resolve();
+const serial = (job) => {
+  const result = localQueue.then(job);
+  localQueue = result.catch(() => {});
+  return result;
+};
+async function readLocal() {
+  const stored = await chrome.storage.local.get(LOCAL_KEY);
+  return { ...emptyWorkspace(), ...(stored[LOCAL_KEY] || {}) };
+}
+const writeLocal = (workspace) => chrome.storage.local.set({ [LOCAL_KEY]: workspace });
+const upsertById = (list, item) => [...list.filter((entry) => entry.id !== item.id), { ...list.find((entry) => entry.id === item.id), ...item }];
+
+// What each message does to the server, and to the local copy when signed out.
+const WRITES = {
+  'workspace:track': (msg) => ({ id: msg.item?.id || msg.item?.url, remote: (id) => ({ action: 'track', item: { ...msg.item, id } }), local: (ws, id) => {
+    const old = ws.tracked.find((entry) => entry.id === id);
+    // Re-tracking refreshes GitHub facts only; the user's own progress is kept.
+    const keep = old ? { stage: old.stage, notes: old.notes, tags: old.tags, linkedPr: old.linkedPr, programIds: old.programIds } : {};
+    ws.tracked = upsertById(ws.tracked, { ...msg.item, ...keep, id });
+  } }),
+  'workspace:bookmark': (msg) => ({ id: msg.item?.id || msg.item?.url, remote: (id) => ({ action: 'save-bookmark', bookmark: { ...msg.item, id } }), local: (ws, id) => {
+    if (!ws.bookmarks.some((entry) => entry.id === id)) ws.bookmarks = upsertById(ws.bookmarks, { ...msg.item, id });
+  } }),
+  'workspace:delete': (msg) => ({ id: msg.id, remote: (id) => ({ action: 'delete', id }), local: (ws, id) => { ws.tracked = ws.tracked.filter((entry) => entry.id !== id); } }),
+  'workspace:delete-bookmark': (msg) => ({ id: msg.id, remote: (id) => ({ action: 'delete-bookmark', id }), local: (ws, id) => { ws.bookmarks = ws.bookmarks.filter((entry) => entry.id !== id); } }),
+  'workspace:programs': (msg) => ({ id: 'programs', remote: () => ({ programs: msg.programs }), local: (ws) => { ws.programs = msg.programs; } }),
+};
+
+const putWorkspace = (payload) => callApi(WORKSPACE_API, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+
+// Upload anything saved while signed out, then forget the local copy. All or nothing.
+async function flushLocal() {
+  const local = await readLocal();
+  if (!local.tracked.length && !local.bookmarks.length) return;
+  for (const item of local.tracked) if (!(await putWorkspace({ action: 'track', item })).ok) return;
+  for (const bookmark of local.bookmarks) if (!(await putWorkspace({ action: 'save-bookmark', bookmark })).ok) return;
+  await chrome.storage.local.remove(LOCAL_KEY);
+}
+
+async function workspaceGet() {
+  const res = await callApi(WORKSPACE_API);
+  if (res.ok && res.body && res.body.mode === 'synced') {
+    await serial(flushLocal);
+    const fresh = await callApi(WORKSPACE_API);
+    return { ...(fresh.body && fresh.body.mode === 'synced' ? fresh.body : res.body).workspace, mode: 'synced', user: res.body.user };
+  }
+  return { ...(await readLocal()), mode: 'local' };
+}
+
+async function workspaceWrite(type, msg) {
+  const write = WRITES[type](msg);
+  if (!write.id || typeof write.id !== 'string') return { error: 'Nothing to save' };
+  const res = await putWorkspace(write.remote(write.id));
+  if (res.ok && res.body && res.body.mode === 'synced') return { ...res.body.workspace, mode: 'synced', user: res.body.user };
+  // Signed out (401) or unreachable (0/5xx): keep it in this browser and sync later.
+  if (res.status === 401 || res.status === 0 || res.status >= 500) {
+    return serial(async () => {
+      const workspace = await readLocal();
+      write.local(workspace, write.id);
+      await writeLocal(workspace);
+      return { ...workspace, mode: 'local' };
+    });
+  }
+  return { error: (res.body && res.body.error) || `Save failed (${res.status})` };
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (sender.id !== chrome.runtime.id || !msg || !msg.type.startsWith('auth:')) return false;
-  if (msg.type === 'auth:login') { chrome.tabs.create({ url: `${AUTH_API}/auth/github/start` }); sendResponse({ started: true }); return false; }
-  const endpoint = msg.type === 'auth:logout' ? `${AUTH_API}/auth/logout` : `${AUTH_API}/auth/me`;
-  fetch(endpoint, { method: msg.type === 'auth:logout' ? 'POST' : 'GET', credentials: 'include' }).then((response) => response.json()).then(sendResponse).catch(() => sendResponse({ authenticated: false, error: 'Auth service unavailable' }));
-  return true;
-});
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (sender.id !== chrome.runtime.id || !msg || !msg.type.startsWith('workspace:')) return false;
-  const run = async () => {
-    const stored = await chrome.storage.local.get('repolensLocalWorkspace');
-    const workspace = stored.repolensLocalWorkspace || { tracked: [], bookmarks: [], programs: ['GSoC 2026'] };
-    if (msg.type === 'workspace:get') {
-      try { const response = await fetch(WORKSPACE_API, { credentials: 'include' }); const synced = response.ok ? await response.json() : null; if (synced?.mode === 'synced') return synced.workspace; } catch { /* signed-out local mode */ }
-      return workspace;
-    }
-    const id = msg.item?.id || msg.item?.url;
-    if (msg.type === 'workspace:track' && msg.item && id) {
-      const old = workspace.tracked.find((item) => item.id === id);
-      workspace.tracked = [...workspace.tracked.filter((item) => item.id !== id), { ...old, ...msg.item, id }];
-    }
-    if (msg.type === 'workspace:bookmark' && msg.item && id) {
-      const old = workspace.bookmarks.find((item) => item.id === id);
-      workspace.bookmarks = [...workspace.bookmarks.filter((item) => item.id !== id), { ...old, ...msg.item, id }];
-    }
-    if (msg.type === 'workspace:delete-bookmark') workspace.bookmarks = workspace.bookmarks.filter((item) => item.id !== msg.id);
-    if (msg.type === 'workspace:programs') workspace.programs = msg.programs;
-    await chrome.storage.local.set({ repolensLocalWorkspace: workspace });
-    try {
-      const payload = msg.type === 'workspace:track' ? { action: 'upsert', item: msg.item } : msg.type === 'workspace:bookmark' ? { bookmark: msg.item } : msg.type === 'workspace:programs' ? { programs: msg.programs } : { action: 'delete', id: msg.id };
-      const response = await fetch(WORKSPACE_API, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); const synced = response.ok ? await response.json() : null; if (synced?.mode === 'synced') return synced.workspace;
-    } catch { /* signed-out local mode */ }
-    return workspace;
-  };
-  run().then(sendResponse, () => sendResponse({ error: 'Workspace write failed' }));
+  if (sender.id !== chrome.runtime.id || !msg || typeof msg.type !== 'string') return false;
+  let work;
+  if (msg.type === 'auth:login') {
+    chrome.tabs.create({ url: `${API_BASE}/auth/github/start` });
+    sendResponse({ started: true });
+    return false;
+  } else if (msg.type === 'auth:logout' || msg.type === 'auth:status') {
+    const logout = msg.type === 'auth:logout';
+    work = callApi(`${API_BASE}/auth/${logout ? 'logout' : 'me'}`, { method: logout ? 'POST' : 'GET' }).then((res) =>
+      res.body || { authenticated: false, error: 'Auth service unavailable' });
+  } else if (msg.type === 'workspace:get') {
+    work = workspaceGet();
+  } else if (WRITES[msg.type]) {
+    work = workspaceWrite(msg.type, msg);
+  } else {
+    return false;
+  }
+  work.then(sendResponse, () => sendResponse({ error: 'Workspace request failed' }));
   return true;
 });

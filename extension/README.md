@@ -13,7 +13,9 @@ The panel degrades to an explanatory error state when GitHub is rate-limited or 
 
 ## Implementation map
 
-The extension runtime covers outside-contributor classification, two PR sampling windows, waiting and merge-time summaries, activity and beginner-issue links, issue claim signals, own-PR guidance, maintainer context, caching, retry/backoff, and partial-data fallback. `repolens-actions.js` adds Track issue, Track PR, and Save page actions. `popup-v2.html` and `popup-v2.js` read the local or authenticated workspace.
+The extension runtime covers outside-contributor classification, two PR sampling windows, waiting and merge-time summaries, activity and beginner-issue links, issue claim signals, own-PR guidance, maintainer context, caching, retry/backoff, and partial-data fallback. `repolens-actions.js` adds Track issue, Track PR, and Save page actions. `popup-v2.html` and `popup-v2.js` show and edit the local or authenticated workspace. API and dashboard URLs are set in `repolens-config.js`.
+
+Permissions: `storage`, and `activeTab` (only to read the current tab's address when you press **Save this page**). Host access is limited to github.com, api.github.com and the Repo Lens API.
 
 The custom compass icon set is in `icons/`. Required third-party license terms are included in `../THIRD_PARTY_NOTICES.md` and copied into packaged releases.
 

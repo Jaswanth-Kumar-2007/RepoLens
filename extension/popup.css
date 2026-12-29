@@ -1,3 +1,53 @@
-*{box-sizing:border-box}body{margin:0;width:350px;background:#101b2c;color:#eaf0f4;font:12px system-ui,sans-serif}header{display:flex;align-items:center;gap:8px;padding:17px 18px;border-bottom:1px solid #263951}header strong{letter-spacing:-.4px;font-size:15px}header strong span{color:#73e0b4}.mark{color:#73e0b4;font-size:18px}header button{margin-left:auto;border:0;background:none;color:#8195aa}main{padding:18px}.eyebrow{color:#8195aa;font:10px ui-monospace,monospace;letter-spacing:.1em}.tabs{display:flex;gap:5px;margin:13px 0}.tabs button{border:0;background:none;color:#8ea1b3;padding:8px 9px;border-bottom:2px solid transparent;font-size:11px;cursor:pointer}.tabs button.selected{color:#73e0b4;border-color:#73e0b4}.item{border:1px solid #263951;border-radius:9px;padding:12px;margin:8px 0;background:#15253a}.item b{display:block;font-size:11px;margin-bottom:5px}.item small{color:#8da1b4;font-size:10px}.tag{color:#73e0b4;font-size:9px;margin-top:8px}.empty{color:#8497a9;padding:30px 8px;text-align:center;line-height:1.7}.dashboard{width:100%;border:0;border-radius:7px;padding:11px;background:#73e0b4;color:#0d2025;font-weight:700;cursor:pointer;margin-top:12px}.dashboard span{float:right}
- .scan-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;margin:0 0 12px;border:1px solid #263951;border-radius:9px;background:linear-gradient(135deg,#172a40,#132235);box-shadow:0 8px 18px #06111e55}.scan-setting b,.scan-setting small{display:block}.scan-setting b{font-size:11px}.scan-setting small{color:#8da1b4;font-size:9px;margin-top:4px}.switch{position:relative;width:38px;height:21px;display:block}.switch input{opacity:0;width:0;height:0}.switch span{position:absolute;inset:0;background:#3a4b60;border-radius:99px;cursor:pointer;transition:.2s}.switch span:before{content:"";position:absolute;width:15px;height:15px;left:3px;top:3px;background:#dce7ed;border-radius:50%;transition:.2s}.switch input:checked+span{background:#73e0b4}.switch input:checked+span:before{transform:translateX(17px);background:#0d2025}
-.auth-setting{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;margin-bottom:12px;border:1px solid #263951;border-radius:8px;color:#a8b6c3;font-size:10px;background:#132235}.auth-setting button{border:1px solid #315e64;border-radius:6px;background:#1b3d48;color:#b6f8dc;padding:6px 8px;font-size:10px;font-weight:700;cursor:pointer}.mark{font-size:0;width:24px;height:24px;border:2px solid #73e0b4;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 16px #73e0b452}.mark:before{content:"";width:10px;height:10px;background:#73e0b4;clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)}
+/* Repo Lens popup: obsidian glass, a small CSS-3D lens mark, and cards that tilt
+   toward the pointer. Motion stops under prefers-reduced-motion. */
+*{box-sizing:border-box}
+:root{--ink:#e8ebf3;--dim:#9aa1b6;--faint:#6f7791;--mint:#73e0b4;--violet:#8b7be8;--line:rgba(197,203,216,.13);--glass:linear-gradient(145deg,rgba(28,36,66,.85),rgba(13,17,34,.88));color-scheme:dark}
+body{margin:0;width:360px;min-height:420px;background:radial-gradient(260px 200px at 100% 0,rgba(117,100,188,.32),transparent 70%),radial-gradient(240px 220px at 0 100%,rgba(37,62,131,.4),transparent 70%),#07080d;color:var(--ink);font:12px system-ui,-apple-system,'Segoe UI',sans-serif}
+
+header{display:flex;align-items:center;gap:10px;padding:16px 18px 14px;border-bottom:1px solid var(--line)}
+header strong{font:600 19px Didot,'Bodoni 72','Bodoni Moda',Georgia,serif;letter-spacing:-.3px;background:linear-gradient(100deg,#b4bacb,#fff 45%,#c5cbd8);-webkit-background-clip:text;background-clip:text;color:transparent}
+header strong span{background:linear-gradient(100deg,#73e0b4,#8b7be8);-webkit-background-clip:text;background-clip:text;color:transparent;font-style:italic}
+header small{margin-left:auto;color:var(--faint);font:9px ui-monospace,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
+
+/* three crossed rings spinning in perspective */
+.lens3d{position:relative;width:28px;height:28px;perspective:120px;flex:none}
+.lens3d i{position:absolute;inset:0;border:1.5px solid var(--mint);border-radius:50%;transform-style:preserve-3d;animation:spin 9s linear infinite;opacity:.9}
+.lens3d i:nth-child(2){border-color:var(--violet);animation-duration:12s;animation-direction:reverse;transform:rotateX(70deg)}
+.lens3d i:nth-child(3){border-color:rgba(115,224,180,.5);animation-duration:15s;transform:rotateY(70deg)}
+.lens3d b{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px var(--mint)}
+@keyframes spin{from{transform:rotateY(0) rotateZ(0)}to{transform:rotateY(360deg) rotateZ(120deg)}}
+
+main{padding:16px 18px 18px}
+.eyebrow{color:var(--faint);font:10px ui-monospace,Consolas,monospace;letter-spacing:.12em;margin:14px 0 0}
+.scan-setting,.auth-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;margin:0 0 10px;border:1px solid var(--line);border-radius:10px;background:var(--glass);box-shadow:0 10px 24px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}
+.scan-setting b,.scan-setting small{display:block}.scan-setting b{font-size:11px}.scan-setting small{color:var(--dim);font-size:9px;margin-top:4px}
+.auth-setting{color:var(--dim);font-size:10px}.auth-setting b{color:var(--ink)}
+.auth-setting button{border:1px solid rgba(115,224,180,.4);border-radius:6px;background:rgba(115,224,180,.1);color:var(--mint);padding:6px 9px;font-size:10px;font-weight:700;cursor:pointer}
+.auth-setting button:hover{background:rgba(115,224,180,.2)}
+
+.switch{position:relative;width:38px;height:21px;display:block}.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch span{position:absolute;inset:0;background:#2a3350;border-radius:99px;cursor:pointer;transition:.2s}
+.switch span:before{content:"";position:absolute;width:15px;height:15px;left:3px;top:3px;background:#dce7ed;border-radius:50%;transition:.2s}
+.switch input:checked+span{background:var(--mint);box-shadow:0 0 14px rgba(115,224,180,.45)}.switch input:checked+span:before{transform:translateX(17px);background:#06201a}
+
+.tabs{display:flex;gap:4px;margin:12px 0;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;color:var(--dim);padding:8px 10px;border-bottom:2px solid transparent;font-size:11px;cursor:pointer;margin-bottom:-1px}
+.tabs button:hover{color:#fff}.tabs button.selected{color:var(--mint);border-color:var(--mint)}
+
+#items{perspective:700px}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:var(--glass);box-shadow:0 12px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .15s ease-out,border-color .2s;will-change:transform}
+.item:hover{border-color:rgba(115,224,180,.35)}
+.item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.item-title{display:block;font-size:11px;font-weight:700;margin-bottom:5px;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}a.item-title:hover{color:var(--mint);text-decoration:underline}
+.item small{display:block;color:var(--dim);font-size:10px;overflow-wrap:anywhere}
+.tag{display:inline-block;color:var(--mint);background:rgba(115,224,180,.1);border-radius:4px;padding:2px 6px;font-size:9px;margin-top:8px}
+.item-remove{border:0;background:none;color:var(--faint);font-size:15px;line-height:1;cursor:pointer;padding:0 2px}.item-remove:hover{color:#ff8a8a}
+.empty{color:var(--dim);padding:30px 8px;text-align:center;line-height:1.7}
+
+.save-page,.dashboard{width:100%;border-radius:8px;padding:11px;font-weight:700;cursor:pointer;margin-top:10px;font-size:12px}
+.save-page{border:1px solid rgba(115,224,180,.4);background:rgba(115,224,180,.08);color:var(--mint)}.save-page:hover{background:rgba(115,224,180,.16)}
+.save-page:disabled{opacity:.6;cursor:default}
+.dashboard{border:0;background:linear-gradient(135deg,#73e0b4,#4fc4a0);color:#06201a;box-shadow:0 8px 22px rgba(115,224,180,.25),inset 0 1px 0 rgba(255,255,255,.4)}.dashboard:hover{filter:brightness(1.06)}.dashboard span{float:right}
+button:focus-visible,a:focus-visible,input:focus-visible+span{outline:2px solid var(--mint);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.lens3d i{animation:none}.item{transition:none;transform:none}}
+html{background:#07080d}
