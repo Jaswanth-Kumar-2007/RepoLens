@@ -25,7 +25,7 @@ async function ghFetch(path) {
     let res;
     try {
       // credentials: 'omit' so no cookies or identity ever go with the request.
-      res = await fetch(API + path, { signal: ctrl.signal, credentials: 'omit' });
+      res = await fetch(API + path, { signal: ctrl.signal, credentials: 'omit', headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10' } });
     } catch (e) {
       throw new ApiError(e.name === 'AbortError' ? 'timeout' : 'network');
     }
@@ -267,7 +267,9 @@ async function refreshRepo(owner, repo, needOpenCount) {
     const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
     const { data: details } = await ghFetch(base);
     // The repo's own setting, from the API: outsiders can't open PRs at all.
-    const prsLocked = details.pull_request_creation_policy === 'collaborators_only' || details.has_pull_requests === false;
+    const prsPolicy = details.pull_request_creation_policy;
+    const prsLocked = prsPolicy === 'collaborators_only' || details.has_pull_requests === false;
+    const prsPolicyKnown = prsPolicy === 'all' || prsPolicy === 'collaborators_only' || details.has_pull_requests === false;
     // Archived or locked repos can't take outside PRs, so skip the PR searches.
     const now = Date.now();
     let sample;
@@ -302,6 +304,7 @@ async function refreshRepo(owner, repo, needOpenCount) {
       fullName: details.full_name,
       archived: details.archived,
       prsLocked,
+      prsPolicyKnown,
       pushedAt: Date.parse(details.pushed_at) || null,
       ...sample,
       // A search failed: show what the others found, but don't keep it for a day.
@@ -323,11 +326,12 @@ const inFlight = new Map();
 // repo v10: the fallback search (small repos) and its young outside PRs.
 // repo v12: authors count outside drafts apart; process labels grew (Dec 2026).
 // repo v13: prefixed labels (ai/kind:bugfix) and bot: labels no longer count as rejections.
+// repo v14: GitHub PR creation policy is fetched with the current API version.
 // team: the assignable list (logins, kept 7 days, never shown).
 // signs: a small repo's CONTRIBUTING file and good first issue count (24 hours).
 // pr: a PR's state, author and (own open PRs) timeline events, 1 hour.
 // who: three counts about a PR's author, for the repo's team, 1 hour.
-const CACHE_PREFIXES = { repo: 'repo:v13:', issue: 'issue:v3:', team: 'team:v1:', signs: 'signs:v2:', pr: 'pr:v1:', who: 'who:v1:' };
+const CACHE_PREFIXES = { repo: 'repo:v14:', issue: 'issue:v3:', team: 'team:v1:', signs: 'signs:v2:', pr: 'pr:v1:', who: 'who:v1:' };
 
 /**
  * Cache first; otherwise one shared fetch. On failure, reply with the error

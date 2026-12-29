@@ -395,6 +395,10 @@
   function pickState(entry, s, cfg, now) {
     if (entry.archived) return 'archived';
     if (entry.prsLocked) return 'locked';
+    // A merge sample cannot prove that outsiders are allowed to open a PR.
+    // GitHub exposes that policy on the repository response; when it is absent,
+    // keep the result factual instead of presenting an unsafe "Open" verdict.
+    if (entry.prsPolicyKnown === false) return 'pendingFacts';
     const fb = entry.fallback;
     // The fallback reaches back with no limit, so its newest outside PR can be
     // years old: then numbers say little about now. Facts and the date only.

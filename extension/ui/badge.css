@@ -57,6 +57,11 @@
   text-align: left;
   background: none;
   cursor: pointer;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .summary:hover {
@@ -71,6 +76,7 @@
 .headline {
   font-weight: 600;
   color: var(--fgColor-default, var(--color-fg-default));
+  white-space: nowrap;
 }
 
 /* Dotted underline signals the hover explanation of "outside PRs". */
