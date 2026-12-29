@@ -18,3 +18,7 @@ Repo Lens ships the pinned Batsy implementation under `upstream-batsy/` unchange
 `repolens-actions.js` adds read-only Track issue, Track PR, and Save page actions. `popup-v2.html` and `popup-v2.js` read the local or authenticated workspace instead of hardcoded demo arrays. `LICENSE.batsy` and the complete `upstream-batsy/LICENSE` are included in release artifacts.
 
 Pinned upstream commit: `77357ae75a1362d5a6efc2ecb9103f1489849c48`.
+
+## Pull request review tools
+
+Repo Lens also includes a native MV3 review toolbar inspired by [Pretty Pull Requests](https://github.com/brentyates/prettypullrequests): file collapsing, bulk and regex collapse, added/removed-line folding, whitespace mode, a changed-file tree, persistent collapsed state, and optional backtick/tilde review-tab cycling. See `docs/pretty-pull-requests-audit.md` for the feature audit and reference commit.
