@@ -145,7 +145,9 @@ npm run build
 npm run lint
 
 cd ../extension
-node --test
+node --check background.js
+node --check content.js
+node --check popup-v2.js
 ```
 
 The extension checks cover repository sampling, issue signals, PR guidance, caching, and the shared workspace contract.

@@ -4,6 +4,10 @@
     { "id": "gsoc", "name": "GSoC", "edition": "2026", "sourceUrl": "https://summerofcode.withgoogle.com/", "verified": true, "tasks": ["Choose an organization", "Read contribution guidance", "Prepare a proposal"] },
     { "id": "lfx", "name": "LFX Mentorship", "edition": "Current term", "sourceUrl": "https://www.linuxfoundation.org/about/mentorship-programs/", "verified": true, "tasks": ["Review prerequisites", "Choose a mentorship", "Save the application link"] },
     { "id": "outreachy", "name": "Outreachy", "edition": "Current cohort", "sourceUrl": "https://www.outreachy.org/apply/", "verified": true, "tasks": ["Choose a community", "Make an initial contribution", "Keep a contribution log"] },
+    { "id": "season-of-docs", "name": "Google Season of Docs", "edition": "Current edition", "sourceUrl": "https://developers.google.com/season-of-docs", "verified": true, "tasks": ["Review organization projects", "Confirm writing prerequisites", "Prepare a project proposal"] },
+    { "id": "mlh-fellowship", "name": "MLH Fellowship", "edition": "Current cohort", "sourceUrl": "https://fellowship.mlh.io/", "verified": true, "tasks": ["Choose a track", "Prepare application materials", "Practice collaborative delivery"] },
+    { "id": "hacktoberfest", "name": "Hacktoberfest", "edition": "Current edition", "sourceUrl": "https://hacktoberfest.com/", "verified": true, "tasks": ["Find participating projects", "Follow contribution rules", "Keep accepted-work links"] },
+    { "id": "railsgirls-soc", "name": "Rails Girls Summer of Code", "edition": "Current edition", "sourceUrl": "https://railsgirlssummerofcode.org/", "verified": true, "tasks": ["Review the team format", "Choose a project and mentor", "Plan a sustainable schedule"] },
     { "id": "general", "name": "General contribution", "edition": null, "sourceUrl": null, "verified": false, "tasks": ["Find a repository", "Make a first contribution", "Keep useful notes"] }
   ]
 }
