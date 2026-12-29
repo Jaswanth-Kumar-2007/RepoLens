@@ -26,6 +26,34 @@ npm test
 
 Keep all secrets out of Git. The committed `.env.example` files are templates only.
 
+## Real URL values after hosting
+
+Do not copy the `YOUR-...` examples literally. Replace them with the exact domains shown by Vercel and Render after each service is created.
+
+| Value | What to copy | Example shape | Where it is used |
+| --- | --- | --- | --- |
+| Frontend origin | Vercel **Domains** value, without a path or trailing slash | `https://repolens.vercel.app` | `WEB_ORIGIN`, GitHub OAuth Homepage URL |
+| Backend origin | Render service **onrender.com** URL, without a path or trailing slash | `https://repolens-api.onrender.com` | API health checks, extension host permission |
+| Frontend API URL | Backend origin plus `/api` | `https://repolens-api.onrender.com/api` | Vercel `VITE_API_URL` |
+| OAuth callback | Backend origin plus `/api/auth/github/callback` | `https://repolens-api.onrender.com/api/auth/github/callback` | `GITHUB_REDIRECT_URI`, GitHub OAuth callback |
+| Extension workspace URL | Backend origin plus `/api/workspace` | `https://repolens-api.onrender.com/api/workspace` | `extension/background.js` |
+
+Use the production Vercel domain, not a temporary deployment URL, for the production OAuth app. Vercel preview URLs should use a separate Preview `VITE_API_URL` and a separate OAuth app if you need preview login testing.
+
+The real production values will look like this after replacing the example domains:
+
+```text
+# Vercel environment variable
+VITE_API_URL=https://repolens-api.onrender.com/api
+
+# Render environment variables
+WEB_ORIGIN=https://repolens.vercel.app
+GITHUB_REDIRECT_URI=https://repolens-api.onrender.com/api/auth/github/callback
+DATABASE_PATH=/var/data/workspaces.json
+```
+
+If Vercel or Render assigns a different project/service name, use that assigned URL exactly. A wrong subdomain, an extra path, or a trailing slash mismatch can break CORS or OAuth.
+
 ## 2. Deploy the API to Render
 
 Create a **Web Service** in Render and connect the GitHub repository.
@@ -190,6 +218,8 @@ Set this Vercel environment variable for **Preview** and **Production**:
 ```text
 VITE_API_URL=https://YOUR-API.onrender.com/api
 ```
+
+Replace `YOUR-API.onrender.com` with the real Render service URL, for example `repolens-api.onrender.com`. Do not include `/api` in `WEB_ORIGIN`; include `/api` only in `VITE_API_URL`.
 
 Redeploy after adding or changing a `VITE_` variable. Vite embeds these values into the browser bundle at build time; they are not server secrets.
 
