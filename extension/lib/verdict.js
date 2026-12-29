@@ -11,7 +11,7 @@
   const MAX_REASONS = 8;
 
   const HEADLINES = {
-    open: 'Open to outside PRs',
+    open: 'PR policy permits submissions',
     selective: 'Selective about outside PRs',
     hard: 'Hard to get a PR merged here',
     // Close to a line: the same words on both sides (borderlineBand).
@@ -32,11 +32,13 @@
     stale: 'No recent outside PRs',
     partial: 'Only part of the data loaded',
     pendingFacts: 'Not judged yet',
+    unknownAccess: 'Current access is unknown',
+    issuesDisabled: 'Issues are disabled here',
   };
   const SMALL_STATES = new Set(['earlyOpen', 'earlyHard', 'earlyMixed', 'few', 'noneYet', 'stale', 'pendingFacts']);
   // Every repo gets "Activity" (loaded only when the panel opens), except these:
   // nothing can be merged, or the team retry will redraw the panel anyway.
-  const NO_SIGNS = new Set(['archived', 'locked', 'pendingFacts']);
+  const NO_SIGNS = new Set(['archived', 'locked', 'pendingFacts', 'unknownAccess', 'issuesDisabled']);
 
   // Rule 6: every state ends with one thing the user can do.
   const NEXT_STEPS = {
@@ -59,6 +61,8 @@
     stale: 'Check whether maintainers still reply to issues before you start.',
     partial: 'Ask in an issue before you start coding. Repo Lens will finish checking on its own.',
     pendingFacts: 'Ask in an issue before you start coding. Repo Lens will fill this in after the team check.',
+    unknownAccess: 'Refresh after checking your GitHub access, or ask a maintainer whether outside contributions are currently accepted.',
+    issuesDisabled: 'Issues are disabled in this repository; check the contribution guide or pull-request policy before starting.',
   };
 
   // Numbers always with commas: 5,779, not 5779.
@@ -287,9 +291,11 @@
       stale: ["Can't say yet.", `The last outside PR was opened in ${fb && fb.lastOutsideOpenedAt ? monthYear(fb.lastOutsideOpenedAt) : 'over a year ago'}.`],
       partial: ["Can't say yet.", "Some of GitHub's data didn't load, so this is only part of the picture."],
       pendingFacts: ["Can't say yet.", "Repo Lens couldn't check who is on this repo's team yet, so it can't tell their PRs from outside ones."],
+      unknownAccess: ["Can't say yet.", "The current repository access settings are missing or stale, so historical merges cannot prove that you can contribute today."],
+      issuesDisabled: ["Maybe.", "GitHub reports that issue intake is disabled; pull-request access is shown separately below."],
     }[state];
     lines.push({ label: 'Worth your time?', text: worth.join(' ') });
-    if (state === 'archived' || state === 'locked') return lines;
+    if (state === 'archived' || state === 'locked' || state === 'unknownAccess' || state === 'issuesDisabled') return lines;
 
     // 2. Track record: out of 10 from the same PRs as the line, or for small
     // repos the real counts. How far back they go is in the text or the hover.
@@ -397,11 +403,15 @@
   // s: the summary the verdict rests on (all outside PRs, or everyone but the regulars).
   function pickState(entry, s, cfg, now) {
     if (entry.archived) return 'archived';
-    if (entry.prsLocked) return 'locked';
+    const access = entry.access;
+    const accessStale = !access || !entry.fetchedAt || now - entry.fetchedAt > cfg.repoCacheMs;
+    if (accessStale) return 'unknownAccess';
+    if (access.prs === 'restricted' || entry.prsLocked) return 'locked';
     // A merge sample cannot prove that outsiders are allowed to open a PR.
     // GitHub exposes that policy on the repository response; when it is absent,
     // keep the result factual instead of presenting an unsafe "Open" verdict.
-    if (entry.prsPolicyKnown === false) return 'pendingFacts';
+    if (entry.prsPolicyKnown === false || access.prs !== 'permitted') return 'pendingFacts';
+    if (access.issues === 'disabled') return 'issuesDisabled';
     const fb = entry.fallback;
     // The fallback reaches back with no limit, so its newest outside PR can be
     // years old: then numbers say little about now. Facts and the date only.
@@ -651,8 +661,40 @@
     }
     if (state === 'noneYet' && !(entry.fallback && !entry.fallback.error && entry.fallback.complete)) headline = 'No recent outside PRs';
     // wantsSigns: the content script asks for them once, when the panel opens.
+    const access = entry.access || {};
+    const accessStale = !entry.fetchedAt || now - entry.fetchedAt > cfg.repoCacheMs;
+    const accessRows = [
+      {
+        label: 'Issue intake',
+        status: accessStale ? 'Unknown' : access.issues === 'enabled' ? 'Enabled at repository level' : access.issues === 'disabled' ? 'Disabled' : 'Unknown',
+        href: access.issueUrl,
+        evidence: accessStale ? 'The saved repository check is stale.' : access.issues === 'enabled' ? 'GitHub reports that Issues are enabled for this repository.' : access.issues === 'disabled' ? 'GitHub reports that Issues are disabled for this repository.' : 'GitHub did not provide a current issue setting.',
+      },
+      {
+        label: 'PR submission',
+        status: accessStale ? 'Unknown' : access.prs === 'permitted' ? 'Permitted by repository policy' : access.prs === 'restricted' ? 'Restricted to collaborators' : 'Unknown',
+        href: access.prUrl,
+        evidence: accessStale ? 'The saved repository check is stale.' : access.prs === 'permitted' ? 'GitHub reports pull-request creation is allowed by repository policy; this is not a viewer-specific permission check.' : access.prs === 'restricted' ? 'GitHub reports that only collaborators can create pull requests.' : 'GitHub did not provide a current pull-request creation policy.',
+      },
+      {
+        label: 'Your viewer access',
+        status: accessStale ? 'Unknown' : 'Unknown',
+        evidence: 'Repo Lens uses a signed-out, read-only GitHub request and cannot verify account-specific restrictions here.',
+      },
+      {
+        label: 'Maintainer policy',
+        status: entry.signs && entry.signs.contributing ? 'Contribution guide found' : 'Unknown',
+        href: entry.signs && entry.signs.contributingUrl,
+        evidence: entry.signs && entry.signs.contributing ? 'Read the linked guide for repository-specific prerequisites; historical PRs do not establish a policy.' : 'Repo Lens has not found or checked a current contribution guide yet.',
+      },
+      {
+        label: 'Checked',
+        status: access.checkedAt ? new Date(access.checkedAt).toLocaleString() : 'Unknown',
+        evidence: accessStale ? 'Refresh to replace this stale result.' : 'Repository settings were read from GitHub.',
+      },
+    ];
     const wantsSigns = !NO_SIGNS.has(state) && !entry.signs;
-    return { state, headline, stats, answers, reasons: reasons.slice(0, MAX_REASONS), hints, nextStep, retryAt, wantsSigns };
+    return { state, headline, stats, answers, reasons: reasons.slice(0, MAX_REASONS), hints, nextStep, retryAt, wantsSigns, access: accessRows };
   }
 
   function minutesText(min) {
@@ -691,7 +733,7 @@
       case 'slow':
         return 'GitHub is slow to answer. The verdict will appear here on its own.';
       case 'timeout':
-        return "GitHub didn't answer in time. Reload the page to try again.";
+        return "GitHub is taking longer than expected. Repo Lens will keep cached insights when available; try Refresh once the request settles.";
       case 'network':
         return "Couldn't reach GitHub. Check your connection, then reload the page.";
       case 'http':

@@ -69,6 +69,176 @@ The extension is **read-only on GitHub**, works without an account, and caches a
 - **PR diffs**: collapse/expand files, regex collapse, fold added or removed lines, whitespace mode, a changed-file tree, remembered collapse state, optional <kbd>`</kbd>/<kbd>~</kbd> tab cycling.
 - One-click **copy** on code blocks, highlighted **@mentions of you**, and *Copy page URL* / *Focus search* quick actions.
 
+## 📖 Feature guide
+
+This section describes what each control does in the shipped extension and website.
+
+### Repository insight badge
+
+On a public GitHub repository, Repo Lens adds a compact badge below the repository header. It samples outside-contributor pull requests from two time windows, checks older PRs when the sample is small, and reports:
+
+- merged, closed, and still-waiting outside PRs;
+- typical merge time when there are enough merged PRs;
+- whether outside activity is recent, quiet, paused, or based on a small sample;
+- contribution-guide and good-first-issue links when GitHub exposes them;
+- the sample period, sample size, incomplete-search warnings, and team-check caveats.
+
+The badge is not a promise that a PR will be accepted. Current access is shown separately in **Details**:
+
+| Detail | Meaning |
+| --- | --- |
+| Issue intake | Whether GitHub reports repository Issues enabled or disabled. This is a repository setting, not proof that the current viewer can post. |
+| PR submission | Whether the repository policy permits PR creation, restricts it to collaborators, or is unknown. |
+| Your viewer access | Usually **Unknown**, because public scans intentionally do not send GitHub cookies or account credentials. |
+| Maintainer policy | A link to a detected contribution guide, when available. Requirements are not invented from PR history. |
+| Checked | The time the repository settings were read. Stale results are marked Unknown. |
+
+Use the badge's **Refresh** button to run the normal cached worker request again. Rate limits, network failures, partial searches, and stale cached data are explained instead of being converted into an Open result. Historical merges remain historical evidence.
+
+### Issues-list and issue pages
+
+On an issues list, Repo Lens can link to available good-first issues. On an individual issue it checks public evidence for:
+
+- open or closed state;
+- assignment;
+- a linked open or merged PR;
+- recent claim-like comments;
+- older claim signals with a warning that the claim may be stale;
+- recommendations such as checking with a maintainer before starting.
+
+Comment-based claims are labelled as possible signals. Repo Lens does not claim that a comment is an official assignment. It never creates, comments on, assigns, or closes an issue.
+
+### Pull-request pages
+
+On a pull request, Repo Lens can show guidance for the signed-in GitHub user when GitHub's public page exposes the necessary facts:
+
+- draft or ready-for-review state;
+- requested changes;
+- approvals and review waits;
+- failed checks;
+- bot reviews and other review activity;
+- a comparison with recent merge waits when there is enough repository evidence;
+- maintainer-facing author facts, such as whether this is the author's first PR to the repository, when supported.
+
+These are read-only hints. They do not replace GitHub's review status and do not expose private account data to the Repo Lens API.
+
+### Track issue and Track PR
+
+On a GitHub issue or PR, the floating Repo Lens action bar provides **Track issue** or **Track PR**. The current page is read again when the button is pressed, so GitHub's in-page navigation does not leave an old record behind.
+
+Tracked records keep two independent states:
+
+- **GitHub state**: Open, Closed, Draft, or Merged, based on GitHub facts;
+- **My progress**: Saved, Working on it, PR submitted, or Done, based on your workspace.
+
+Personal notes, tags, optional linked PRs, program associations, and progress are preserved when GitHub data refreshes. The same issue or PR has one stable record, so repeated tracking is idempotent.
+
+You can also paste a public GitHub issue or PR URL into the dashboard. The URL is normalized so an issue cannot accidentally become a PR record.
+
+### Save page and bookmarks
+
+The extension popup's **Save this page** button saves the active HTTP(S) tab. GitHub issue and PR pages also have a **Save page** action. The website can save a URL directly.
+
+Every bookmark supports:
+
+- editable title and description;
+- tags;
+- optional program association;
+- saved date;
+- search, reopen, and remove;
+- duplicate-safe saving that reopens the existing record without deleting its description.
+
+URLs are restricted to HTTP(S), are stored as text, and are never fetched by the server just because they were saved. Query strings and fragments are retained for documentation and program links.
+
+### Extension popup
+
+The toolbar popup contains:
+
+1. **GitHub scan** — turn repository, issue, and PR insights on or off. Off means Repo Lens does not request GitHub insight data on pages; it does not delete workspace records.
+2. **Account** — see whether the workspace is local or signed in, sign in with GitHub for sync, or sign out.
+3. **Tracked work** — open tracked issues and PRs and remove records.
+4. **Bookmarks** — open saved pages and remove them.
+5. **Programs** — see the selected contribution paths.
+6. **Save this page** — save the active HTTP(S) tab with the tab title as the initial bookmark title.
+7. **Open dashboard** — open the configured Repo Lens website rather than a localhost development URL in the release package.
+
+The popup displays loading, empty, and service-unavailable states. A success label is shown only after the write completes.
+
+### Focus search and Copy page URL
+
+The small Repo Lens rail appears on GitHub pages and has two quality-of-life actions:
+
+- **Copy page URL** copies the exact current GitHub URL to the clipboard. The button briefly changes to `Copied` or `Copy failed`.
+- **Focus search** finds the search input GitHub currently renders, focuses it, and scrolls it into the middle of the viewport. It supports GitHub's general search field, query-builder search, and repository-filter search. If the current page has no recognized search field, it briefly says `No search here`; it does not create or submit a search.
+
+The rail is read-only and does not collect the search text.
+
+### Code-copy and mention helpers
+
+On GitHub code and rendered file blocks, Repo Lens adds a **Copy** button. It copies only the source lines and avoids copying the button label itself. The button reports success or failure and never sends code to the Repo Lens server.
+
+When GitHub exposes the current user's public login in the page, links mentioning that login are highlighted. This is a local visual cue only.
+
+### Pull-request review toolbar
+
+On PR Files changed, commit, and compare pages, the review toolbar provides:
+
+- **Collapse all** and **Expand all** files;
+- click a file header to collapse or expand that file;
+- a regular-expression field and **Collapse match** to collapse files whose paths match the expression;
+- **+ lines** to hide or show added lines;
+- **− lines** to hide or show removed lines;
+- **Whitespace** to toggle GitHub's `w=1` whitespace view;
+- **File tree** to open a directory/file navigator and jump to a changed file;
+- optional `` ` / ~ tabs`` cycling, which lets the backtick and tilde keys move through visible PR tabs when enabled.
+
+Collapsed file paths and the tab-cycle preference are stored locally in the browser. Added/removed-line visibility resets when the page is reloaded. The toolbar follows GitHub's client-side navigation and disappears on non-review pages.
+
+### Dashboard
+
+The website has four workspace views:
+
+- **Overview** — tracked count, saved-page count, shipped contribution count, recently updated work, current program, and checklist progress;
+- **Tracked work** — search by title, repository, tags, or notes; filter by personal progress; change progress; open the GitHub item; and stop tracking;
+- **Bookmarks** — search title, description, URL, or tags; open a saved page; and remove it;
+- **Programs** — select a built-in program or create a custom contribution path.
+
+The dashboard uses real workspace data, not permanent demo values. Signed-out records are labelled local in the interface. After sign-in, local records can be imported into the authenticated workspace, and record-level writes prevent one edit from replacing unrelated newer records.
+
+### Program guidance
+
+Program selection changes the current checklist and guidance rather than only changing a label. Built-in profiles include GSoC, LFX Mentorship, Outreachy, Google Season of Docs, MLH Fellowship, Hacktoberfest, and Rails Girls Summer of Code, each with an official source link and recommended steps. A custom profile can define its own official URL and checklist.
+
+Checklist completion is stored per program, so switching from one program to another does not erase progress. A repository or bookmark can be associated with more than one path. Program deadlines and eligibility should always be confirmed at the linked official source.
+
+### Sign-in, sync, and offline behavior
+
+Public GitHub insight scans do not require Repo Lens sign-in. Sign-in is only needed to sync workspace data between the extension and website.
+
+- GitHub OAuth is handled by the API; client bundles do not contain provider secrets.
+- The server derives the workspace owner from the validated session, not from a caller-provided user ID.
+- Signed-out extension records stay in `chrome.storage.local`.
+- When a user signs in, local tracked records and bookmarks can be uploaded explicitly.
+- Writes use record-level actions and stable IDs; duplicate saves do not create duplicates.
+- If the API is unavailable, local data remains available and the UI reports the sync failure.
+- Sign-out removes the authenticated view from the client; it does not delete local data unless the user removes it.
+
+### Rate limits, cache, and failure states
+
+Repo Lens uses GitHub's public API with `credentials: omit`. It caches repository, team, issue, PR, and guide lookups, deduplicates simultaneous requests, keeps a reserve below GitHub's limit, and retries rate-limited searches after GitHub's reset time.
+
+The extension distinguishes:
+
+- loading and slow responses;
+- rate-limited requests;
+- unavailable network/API responses;
+- partial search results;
+- stale cached results;
+- missing current access policy;
+- archived, disabled-issue, and collaborator-only repositories.
+
+A failed lookup is never interpreted as a closed issue or an open contribution path. Cached results are labelled with the failure and their saved time. The extension's request guard is long enough for multi-request scans; if it expires, the worker may still finish and replace the temporary message, and the badge offers Refresh.
+
 ### 🎨 Design
 
 - A detailed **Features** section on the landing page, and a home page that recognises you once you are signed in.

@@ -22,3 +22,25 @@ The custom compass icon set is in `icons/`. Required third-party license terms a
 ## Pull request review tools
 
 Repo Lens includes a native MV3 review toolbar: file collapsing, bulk and regex collapse, added/removed-line folding, whitespace mode, a changed-file tree, persistent collapsed state, and optional review-tab cycling. It also includes code-copy buttons, current-user mention highlighting, and quick actions.
+
+## GitHub page tools in detail
+
+### Focus search
+
+The Repo Lens rail includes **Focus search** on GitHub pages. It looks for GitHub's rendered search controls (`input[placeholder*="Search"]`, the query-builder input, and the repository filter), focuses the first matching input, and scrolls it into view. It does not enter text, submit a query, or record the query. On a page without one of those controls it briefly reports **No search here**.
+
+### Copy page URL
+
+**Copy page URL** copies the current `location.href` using the browser clipboard. It reports success or failure in the button and does not send the URL to the API.
+
+### Code and review helpers
+
+Code blocks receive local Copy buttons. The review toolbar on PR file views, commits, and compare pages supports collapsing files, regular-expression file matching, added/removed-line visibility, GitHub whitespace mode, a changed-file tree, remembered collapsed paths, and optional backtick/tilde tab cycling. The toolbar follows GitHub's client-side navigation and is removed from ordinary pages.
+
+### Popup controls
+
+The popup's **GitHub scan** switch controls only insight requests; it does not delete tracked work or bookmarks. The Tracked work, Bookmarks, and Programs tabs read the workspace bridge, while **Save this page** uses `activeTab` only after the user presses it. **Open dashboard** uses `repolens-config.js` and should point at the deployed website in a release build.
+
+### Status and timeout behavior
+
+The repository badge separates historical PR outcomes from current issue intake, PR policy, viewer-specific access, and maintainer guidance. It shows Unknown for stale or unavailable access evidence. GitHub rate limits and partial results remain visible. A scan can make several sequential public API requests, so the page waits up to the configured message timeout; a slow message does not cancel the worker, and a later result can replace it. Use Refresh in the badge details panel to request the normal flow again.

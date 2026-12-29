@@ -14,9 +14,10 @@
   const { parseGitHubUrl, findOpenPrCount, readPrHeader } = globalThis.PreflightUrl;
   const { describeError, retryDelay, ago } = globalThis.PreflightVerdict;
   const Badge = globalThis.PreflightBadge;
-  // Up to two worker fetches back to back, plus slack: past this, something is
-  // wrong beyond a slow network, so stop waiting for good.
-  const HARD_STOP_MS = 2 * CFG.fetchTimeoutMs + 5000;
+  // A repository scan can make several sequential worker calls. Do not stop
+  // the page after the old two-fetch estimate; the worker may still finish and
+  // replace the temporary slow message with a cached or fresh verdict.
+  const HARD_STOP_MS = CFG.messageTimeoutMs || Math.max(90000, 2 * CFG.fetchTimeoutMs + 20000);
 
   // Two independent slots: the repo verdict and (on issue pages) the issue line.
   // Each remembers which page it belongs to, the request that fills it, and
@@ -186,10 +187,10 @@
   }
 
   // "Try again": back to the placeholder (same height, so no page shift) and ask again.
-  function retry() {
+  function retry(forceRepo = false) {
     for (const name of Object.keys(slots)) {
       const slot = slots[name];
-      if (slot.view && slot.view.retry) {
+      if (slot.view && (slot.view.retry || (forceRepo && name === 'repo'))) {
         slot.view = { kind: 'loading' };
         fill(name);
       }

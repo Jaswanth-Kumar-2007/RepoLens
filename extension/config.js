@@ -155,6 +155,11 @@
     // After this long the badge says GitHub is slow, but keeps waiting and
     // fills in the verdict on its own when it arrives (rule 4).
     uiWaitMs: 8000,
+    // A repository scan can use several sequential GitHub calls. This is only
+    // the content-script message guard; it does not cancel the worker request.
+    // Keep it longer than the complete scan so a slow but healthy scan can
+    // still replace the temporary message with its result.
+    messageTimeoutMs: 90000,
     // Each API request is abandoned after this long. The 100-PR response is
     // ~2 MB uncompressed, so slow connections need far more than 8 s. Kept
     // under 30 s because Chrome stops a worker waiting longer on a response.

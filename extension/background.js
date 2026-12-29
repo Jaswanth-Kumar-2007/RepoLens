@@ -270,6 +270,18 @@ async function refreshRepo(owner, repo, needOpenCount) {
     const prsPolicy = details.pull_request_creation_policy;
     const prsLocked = prsPolicy === 'collaborators_only' || details.has_pull_requests === false;
     const prsPolicyKnown = prsPolicy === 'all' || prsPolicy === 'collaborators_only' || details.has_pull_requests === false;
+    // These are repository-wide facts, not proof that this particular viewer
+    // can submit today. The extension deliberately uses an anonymous request,
+    // so viewer-specific permissions remain an explicit Unknown in the UI.
+    const access = {
+      checkedAt: Date.now(),
+      issues: typeof details.has_issues === 'boolean' ? (details.has_issues ? 'enabled' : 'disabled') : 'unknown',
+      prs: prsLocked ? 'restricted' : (prsPolicy === 'all' ? 'permitted' : 'unknown'),
+      policy: prsPolicy || null,
+      viewer: 'unknown',
+      issueUrl: `https://github.com/${details.full_name || `${owner}/${repo}`}/issues`,
+      prUrl: `https://github.com/${details.full_name || `${owner}/${repo}`}/pulls`,
+    };
     // Archived or locked repos can't take outside PRs, so skip the PR searches.
     const now = Date.now();
     let sample;
@@ -312,6 +324,7 @@ async function refreshRepo(owner, repo, needOpenCount) {
       archived: details.archived,
       prsLocked,
       prsPolicyKnown,
+      access,
       pushedAt: Date.parse(details.pushed_at) || null,
       ...sample,
       // A search failed: show what the others found, but don't keep it for a day.
@@ -335,11 +348,12 @@ const inFlight = new Map();
 // repo v13: prefixed labels (ai/kind:bugfix) and bot: labels no longer count as rejections.
 // repo v14: GitHub PR creation policy is fetched with the current API version.
 // repo v15: the "paused" check (newest PRs, last pausedDays days).
+// repo v16: current issue/PR access evidence is stored separately from history.
 // team: the assignable list (logins, kept 7 days, never shown).
 // signs: a small repo's CONTRIBUTING file and good first issue count (24 hours).
 // pr: a PR's state, author and (own open PRs) timeline events, 1 hour.
 // who: three counts about a PR's author, for the repo's team, 1 hour.
-const CACHE_PREFIXES = { repo: 'repo:v15:', issue: 'issue:v3:', team: 'team:v1:', signs: 'signs:v2:', pr: 'pr:v1:', who: 'who:v1:' };
+const CACHE_PREFIXES = { repo: 'repo:v16:', issue: 'issue:v3:', team: 'team:v1:', signs: 'signs:v2:', pr: 'pr:v1:', who: 'who:v1:' };
 
 /**
  * Cache first; otherwise one shared fetch. On failure, reply with the error

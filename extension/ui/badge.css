@@ -42,6 +42,15 @@
   outline-offset: 1px;
 }
 
+.refresh {
+  margin-top: 6px;
+  padding: 2px 6px;
+  border: 1px solid var(--borderColor-default, var(--color-border-default));
+  border-radius: 4px;
+  text-decoration: none;
+  background: var(--bgColor-default, var(--color-canvas-default));
+}
+
 .summary,
 .message {
   box-sizing: border-box;
@@ -111,7 +120,8 @@
 [data-state='slow'] .glyph { color: var(--fgColor-attention, var(--color-attention-fg)); }
 [data-state='hard'] .glyph,
 [data-state='locked'] .glyph,
-[data-state='archived'] .glyph { color: var(--fgColor-danger, var(--color-danger-fg)); }
+[data-state='archived'] .glyph,
+[data-state='issuesDisabled'] .glyph { color: var(--fgColor-danger, var(--color-danger-fg)); }
 /* Small repos: muted even when they lean open, so 5 PRs never look like a firm verdict. */
 [data-state='quiet'] .glyph,
 [data-state^='early'] .glyph,
@@ -119,7 +129,8 @@
 [data-state='noneYet'] .glyph,
 [data-state='stale'] .glyph,
 [data-state='partial'] .glyph,
-[data-state='pendingFacts'] .glyph { color: var(--fgColor-muted, var(--color-fg-muted)); }
+[data-state='pendingFacts'] .glyph,
+[data-state='unknownAccess'] .glyph { color: var(--fgColor-muted, var(--color-fg-muted)); }
 
 /* Issue pages: the issue line leads, in larger text. */
 .issue {
@@ -243,6 +254,26 @@
 }
 .panel .answer + .answer {
   margin-top: 2px;
+}
+
+.access {
+  margin: 8px 0 6px;
+  padding: 7px 8px;
+  border: 1px solid var(--borderColor-muted, var(--color-border-muted));
+  border-radius: 5px;
+}
+.access > strong {
+  display: block;
+  margin-bottom: 3px;
+}
+.access-row {
+  margin: 3px 0 0 !important;
+}
+.access-label {
+  font-weight: 600;
+}
+.access-evidence {
+  color: var(--fgColor-muted, var(--color-fg-muted));
 }
 
 /* "Details": the raw counts, closed until asked for. */

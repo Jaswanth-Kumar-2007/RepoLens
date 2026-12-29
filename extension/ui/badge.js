@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const OUTSIDE_TIP = "Pull requests from people who aren't maintainers of this repo.";
-  const GLYPHS = { open: 'OPEN', selective: 'SELECTIVE', hard: 'CLOSED', aboutHalf: 'HALF', aboutFifth: 'FEW', slow: 'SLOW', quiet: 'QUIET', archived: 'ARCHIVED', locked: 'LOCKED', notLately: 'QUIET', paused: 'PAUSED', earlyOpen: 'OPEN', earlyHard: 'CLOSED', earlyMixed: 'MIXED', few: 'FEW', noneYet: 'NEW', stale: 'STALE', partial: 'PARTIAL', pendingFacts: 'CHECKING' };
+  const GLYPHS = { open: 'POLICY', selective: 'SELECTIVE', hard: 'CLOSED', aboutHalf: 'HALF', aboutFifth: 'FEW', slow: 'SLOW', quiet: 'QUIET', archived: 'ARCHIVED', locked: 'LOCKED', notLately: 'QUIET', paused: 'PAUSED', earlyOpen: 'OPEN', earlyHard: 'CLOSED', earlyMixed: 'MIXED', few: 'FEW', noneYet: 'NEW', stale: 'STALE', partial: 'PARTIAL', pendingFacts: 'CHECKING', unknownAccess: 'UNKNOWN', issuesDisabled: 'NO ISSUES' };
   // Issue levels 1-7: closed, assigned, PR open, recent claim, stale claim,
   // PRs closed without merging, free. "own": the viewer's own PR is open,
   // which is news, not a warning, so it gets a neutral mark.
@@ -53,7 +53,7 @@
 
   // panelState: {open, onToggle}. The panel stays open when the view is redrawn
   // (signs of life arriving after it was opened).
-  function verdictNodes(view, panelState = {}) {
+  function verdictNodes(view, panelState = {}, onRetry = null) {
     const v = view.verdict;
     const hints = v.hints || {};
     const line = [v.headline, ...v.stats].join(' | ');
@@ -81,11 +81,15 @@
       ...v.stats.flatMap((s) => [' | ', hints[s] ? el('span', { class: 'tip', title: hints[s] }, s) : s]),
       explains ? el('span', { class: 'sr-only', id: 'pf-outside-def' }, definition) : null,
     );
+    const refresh = onRetry ? el('button', { class: 'retry refresh', type: 'button', 'aria-label': 'Refresh repository access and contribution data' }, 'Refresh') : null;
+    if (refresh) refresh.addEventListener('click', () => onRetry(true));
     const panel = el(
       'div',
       { class: 'panel', id: 'pf-panel', ...(panelState.open ? {} : { hidden: '' }) },
       explains ? el('p', { class: 'definition' }, definition) : null,
       ...(v.answers || []).map((a) => el('p', { class: 'answer' }, el('strong', {}, `${a.label}${a.label.endsWith('?') ? '' : ':'} `), ...answerText(a))),
+      v.access && v.access.length ? el('div', { class: 'access', role: 'group', 'aria-label': 'Current contribution access' }, el('strong', {}, 'Current access'), ...v.access.map((row) => el('p', { class: 'access-row' }, el('span', { class: 'access-label' }, `${row.label}: `), row.href ? el('a', { href: row.href, target: '_top' }, row.status) : el('span', {}, row.status), el('span', { class: 'access-evidence' }, ` — ${row.evidence}`)))) : null,
+      refresh,
       el('p', { class: 'answer' }, el('strong', {}, 'Next step: '), v.nextStep),
       // <details> opens with Enter or Space and tells screen readers whether
       // it's open, with no script of ours. Closed by default.
@@ -175,7 +179,7 @@
       host.shadowRoot.replaceChildren(style, el('div', { class: 'line', 'data-level': level }, mark, prBody), ...(prPanel ? [prPanel] : []));
       return;
     }
-    if (repoView.kind === 'verdict') [repoBody, panel] = verdictNodes(repoView, panelState);
+    if (repoView.kind === 'verdict') [repoBody, panel] = verdictNodes(repoView, panelState, onRetry);
     else repoBody = messageNode(repoView, 'Repo Lens is checking this repo', onRetry);
     const repoState = repoView.verdict ? repoView.verdict.state : repoView.kind;
 
