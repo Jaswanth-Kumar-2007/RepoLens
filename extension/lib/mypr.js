@@ -37,6 +37,11 @@
   }
 
   const isOwn = (facts, viewer) => !!viewer && !!facts.author && lower(facts.author) === lower(viewer);
+  function prStateLine(facts, guidance = null) {
+    const status = facts.merged ? 'Merged' : facts.state === 'closed' ? 'Closed' : facts.draft ? 'Draft' : 'Open';
+    const meaning = { Merged: 'This PR was merged.', Closed: 'This PR was closed without merging.', Draft: 'This PR is open as a draft.', Open: 'This PR is open.' }[status];
+    return { level: 'pr', parts: [meaning, ...(guidance ? [' ', ...guidance.parts] : [])], notes: guidance?.notes || [] };
+  }
   // An open PR by the viewer that isn't from a maintainer: the only case with a line.
   function wantsTracker(facts, viewer, teamLogins = []) {
     if (!isOwn(facts, viewer) || facts.state !== 'open' || facts.merged) return false;
@@ -189,7 +194,7 @@
     return { rule: 'who', level: 'who', parts: [{ text, hint: "Public pull requests only, from GitHub's search." }], notes: [] };
   }
 
-  const api = { prFacts, wantsTracker, wantsContext, trackerLine, veryFew, contextCounts, contextLine, ROLES };
+  const api = { prFacts, prStateLine, wantsTracker, wantsContext, trackerLine, veryFew, contextCounts, contextLine, ROLES };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.PreflightMyPr = api;
 })(globalThis);

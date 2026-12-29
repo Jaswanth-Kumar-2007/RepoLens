@@ -173,7 +173,7 @@
         `) ${n === 1 ? 'was' : 'were'} closed without merging. Read why before you start.`,
       ]);
     }
-    return result(7, ['Looks free. Comment before you start.']);
+    return result(7, [facts.prsExact === false ? 'No assignee or linked PR found in the data checked. Check the issue and comment before starting.' : 'No assignee or linked PR found. Check the issue and comment before starting.']);
   }
 
   const api = { normalize, isClaim, extractIssueFacts, addSearchResults, issueStatus };

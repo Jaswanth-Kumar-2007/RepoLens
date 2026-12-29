@@ -4,6 +4,11 @@
   'use strict';
   if (globalThis.__repoLensCommunityToolsLoaded || location.hostname !== 'github.com') return;
   globalThis.__repoLensCommunityToolsLoaded = true;
+  let scanEnabled = true;
+  chrome.storage.local.get({ githubScanEnabled: true }).then(({ githubScanEnabled }) => { scanEnabled = githubScanEnabled !== false; schedule(); });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.githubScanEnabled) { scanEnabled = changes.githubScanEnabled.newValue !== false; schedule(); }
+  });
 
   const flash = (button, text, ms = 1400) => {
     const original = button.dataset.label || button.textContent;
@@ -80,6 +85,12 @@
   let queued = false;
   function run() {
     queued = false;
+    if (!scanEnabled) {
+      document.querySelector('.repolens-community-rail')?.remove();
+      document.querySelectorAll('.repolens-copy-code').forEach((button) => button.remove());
+      document.querySelectorAll('.repolens-mention').forEach((link) => link.classList.remove('repolens-mention'));
+      return;
+    }
     addCopyButtons();
     highlightMentions();
     mountRail();

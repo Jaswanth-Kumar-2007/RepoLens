@@ -4,6 +4,8 @@
 
 <h3 align="center">A contributor compass for GitHub and open-source mentorship.</h3>
 
+Repo Lens helps first-time open-source contributors judge where to contribute, track their work, and prepare for mentorship programs in one place.
+
 <p align="center">
   Understand a repository <em>before</em> you invest time, track the work you choose,<br />
   and keep your next contribution moving.
@@ -97,7 +99,7 @@ Use the badge's **Refresh** button to run the normal cached worker request again
 
 ### Issues-list and issue pages
 
-On an issues list, Repo Lens can link to available good-first issues. On an individual issue it checks public evidence for:
+On an issues list, **Show open unassigned issues** opens GitHub's search for open issues with no assignee. It is a starting list, not a guarantee that an issue is free: open the issue to check linked PRs and possible claims. The repository details panel can also link to labelled good-first issues. On an individual issue Repo Lens checks public evidence for:
 
 - open or closed state;
 - assignment;
@@ -110,7 +112,16 @@ Comment-based claims are labelled as possible signals. Repo Lens does not claim 
 
 ### Pull-request pages
 
-On a pull request, Repo Lens can show guidance for the signed-in GitHub user when GitHub's public page exposes the necessary facts:
+On every public pull request page, Repo Lens shows the PR's GitHub state from GitHub's PR endpoint:
+
+| State | What it means |
+| --- | --- |
+| Open | The PR is open for discussion and review. This does not mean it has been approved. |
+| Draft | The PR is open, but its author has marked it as not ready for review. |
+| Closed | The PR was closed without merging. |
+| Merged | The PR's changes were merged. |
+
+For the signed-in GitHub user's own open PR, Repo Lens also shows guidance when the public facts support it:
 
 - draft or ready-for-review state;
 - requested changes;
@@ -120,7 +131,7 @@ On a pull request, Repo Lens can show guidance for the signed-in GitHub user whe
 - a comparison with recent merge waits when there is enough repository evidence;
 - maintainer-facing author facts, such as whether this is the author's first PR to the repository, when supported.
 
-These are read-only hints. They do not replace GitHub's review status and do not expose private account data to the Repo Lens API.
+These are read-only hints. A PR's GitHub state is separate from **My progress** in the workspace. A PR can be Open on GitHub while your personal stage is Done, and changing your stage does not change the PR on GitHub.
 
 ### Track issue and Track PR
 
@@ -154,7 +165,7 @@ URLs are restricted to HTTP(S), are stored as text, and are never fetched by the
 
 The toolbar popup contains:
 
-1. **GitHub scan** — turn repository, issue, and PR insights on or off. Off means Repo Lens does not request GitHub insight data on pages; it does not delete workspace records.
+1. **GitHub scan** — turn all Repo Lens controls on GitHub pages on or off. Off hides the insight badge, Track/Save page buttons, review toolbar, code-copy buttons, mention highlights, Copy page URL, and Focus search. It does not delete workspace records or disable the popup's own Save this page button.
 2. **Account** — see whether the workspace is local or signed in, sign in with GitHub for sync, or sign out.
 3. **Tracked work** — open tracked issues and PRs and remove records.
 4. **Bookmarks** — open saved pages and remove them.
@@ -166,7 +177,7 @@ The popup displays loading, empty, and service-unavailable states. A success lab
 
 ### Focus search and Copy page URL
 
-The small Repo Lens rail appears on GitHub pages and has two quality-of-life actions:
+When GitHub scan is on, the small Repo Lens rail appears on GitHub pages and has two quality-of-life actions:
 
 - **Copy page URL** copies the exact current GitHub URL to the clipboard. The button briefly changes to `Copied` or `Copy failed`.
 - **Focus search** finds the search input GitHub currently renders, focuses it, and scrolls it into the middle of the viewport. It supports GitHub's general search field, query-builder search, and repository-filter search. If the current page has no recognized search field, it briefly says `No search here`; it does not create or submit a search.
@@ -328,7 +339,7 @@ Read more: [API](api/README.md) · [Extension](extension/README.md) · [Workspac
 ```powershell
 cd frontend; npm run lint; npm run build
 cd ../api; npm test
-cd ../extension; node --test tests/verdict-policy.test.js
+cd ../extension; node --test tests/*.test.js
 ```
 
 The API tests cover validation, sessions, origin checks, concurrent writes, corruption safety, and the extension's workspace bridge end to end. The extension tests cover the verdict policy.

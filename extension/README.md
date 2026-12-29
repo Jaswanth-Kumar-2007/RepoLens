@@ -39,7 +39,11 @@ Code blocks receive local Copy buttons. The review toolbar on PR file views, com
 
 ### Popup controls
 
-The popup's **GitHub scan** switch controls only insight requests; it does not delete tracked work or bookmarks. The Tracked work, Bookmarks, and Programs tabs read the workspace bridge, while **Save this page** uses `activeTab` only after the user presses it. **Open dashboard** uses `repolens-config.js` and should point at the deployed website in a release build.
+The popup's **GitHub scan** switch controls the GitHub page badge, Track/Save buttons, review toolbar, Copy page URL, Focus search, code-copy buttons, and mention highlights. Turning it off hides these page controls without deleting tracked work or bookmarks. The Tracked work, Bookmarks, and Programs tabs read the workspace bridge, while **Save this page** uses `activeTab` only after the user presses it. **Open dashboard** uses `repolens-config.js` and should point at the deployed website in a release build.
+
+### PR status and issue search
+
+On any public PR page, **Open** means the PR is awaiting a result, **Draft** means the author says it is not ready for review, **Closed** means it ended without a merge, and **Merged** means its changes were merged. This GitHub state is independent of your personal progress in the dashboard. Own PRs can also receive review guidance. The issues-list shortcut opens GitHub's open, unassigned issue search; inspect each issue for a linked PR or claim before starting.
 
 ### Status and timeout behavior
 

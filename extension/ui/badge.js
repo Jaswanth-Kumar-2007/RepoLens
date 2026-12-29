@@ -8,7 +8,7 @@
   // PRs closed without merging, free. "own": the viewer's own PR is open,
   // which is news, not a warning, so it gets a neutral mark.
   // "who": facts about a PR's author for maintainers; muted, never a judgement.
-  const ISSUE_GLYPHS = { 1: 'CLOSED', 2: 'ASSIGNED', 3: 'PR', 4: 'CLAIMED', 5: 'STALE', 6: 'CLOSED', 7: 'OPEN', own: 'OWN', who: 'AUTHOR' };
+  const ISSUE_GLYPHS = { 1: 'CLOSED', 2: 'ASSIGNED', 3: 'PR', 4: 'CLAIMED', 5: 'STALE', 6: 'CLOSED', 7: 'OPEN', own: 'OWN', who: 'AUTHOR', pr: 'PR' };
   // Must match badge.css: .line min-height, and .unit's padding + border.
   const LINE_HEIGHT = 28;
   const UNIT_EXTRA = 2 * 4 + 2 * 1;

@@ -7,6 +7,11 @@
   globalThis.__repoLensActionsLoaded = true;
 
   const BAR_ID = 'repolens-actions';
+  let scanEnabled = true;
+  chrome.storage.local.get({ githubScanEnabled: true }).then(({ githubScanEnabled }) => { scanEnabled = githubScanEnabled !== false; sync(); });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.githubScanEnabled) { scanEnabled = changes.githubScanEnabled.newValue !== false; sync(); }
+  });
 
   function currentPage() {
     const [owner, repo, section, number, ...rest] = location.pathname.split('/').filter(Boolean);
@@ -86,7 +91,7 @@
   }
 
   function sync() {
-    const page = currentPage();
+    const page = scanEnabled ? currentPage() : null;
     const bar = document.getElementById(BAR_ID);
     if (!page) { if (bar) bar.remove(); return; }
     if (bar && bar.dataset.page === page.id) return;

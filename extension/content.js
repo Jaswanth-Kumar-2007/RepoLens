@@ -29,6 +29,17 @@
     pull: { key: null, msg: null, view: null },
   };
   let assets = null;
+  let scanEnabled = true;
+  chrome.storage.local.get({ githubScanEnabled: true }).then(({ githubScanEnabled }) => { scanEnabled = githubScanEnabled !== false; sync(); });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes.githubScanEnabled) return;
+    scanEnabled = changes.githubScanEnabled.newValue !== false;
+    if (!scanEnabled) {
+      document.querySelectorAll(`#${ROOT_ID}`).forEach((host) => host.remove());
+      Object.values(slots).forEach((slot) => { slot.key = null; slot.view = null; });
+    }
+    sync();
+  });
 
   function timeout(ms) {
     return new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('timeout'), { kind: 'timeout' })), ms));
@@ -131,11 +142,11 @@
 
   // GitHub's own issue search: open, nobody assigned, no linked PR.
   function untakenIssuesLink(page) {
-    const q = 'is:issue is:open no:assignee -linked:pr';
+    const q = 'is:issue is:open no:assignee';
     return {
       href: `https://github.com/${page.owner}/${page.repo}/issues?q=${encodeURIComponent(q)}`,
       label: 'Show issues nobody has taken',
-      title: "Open issues with no assignee and no linked pull request. Comments asking to take an issue aren't checked.",
+      title: "Open issues with no assignee. Open each issue to check linked PRs and possible claims before starting.",
     };
   }
 
@@ -230,6 +241,7 @@
   // Idempotent: makes the page match the URL, whatever state it was left in.
   // Safe to call as often as we like, which is what makes the cheap poll OK.
   function sync() {
+    if (!scanEnabled) return;
     const page = parseGitHubUrl(location.href);
     const repoKey = page ? `${page.owner}/${page.repo}`.toLowerCase() : null;
     const issueKey = page && page.type === 'issue' ? `${repoKey}#${page.number}` : null;
@@ -241,9 +253,9 @@
     const head = viewer ? readHeader() : {};
     const author = head.author || null;
     const ownGuess = !!author && author.toLowerCase() === viewer.toLowerCase();
-    const pullKey = viewer && !head.merged ? `${repoKey}!${page.number}` : null;
+    const pullKey = isPull ? `${repoKey}!${page.number}` : null;
     const failing = pullKey && slots.pull.view ? checksFailing() : false;
-    aim('pull', pullKey, pullKey && { type: 'prStatus', owner: page.owner, repo: page.repo, number: page.number, viewer, checksFailing: failing, otherAuthor: !!author && !ownGuess }, !ownGuess);
+    aim('pull', pullKey, pullKey && { type: 'prStatus', owner: page.owner, repo: page.repo, number: page.number, viewer, checksFailing: failing, otherAuthor: !!author && !ownGuess });
     // The merge box loads late: ask again (from the cache, 0 calls) when it shows failed checks.
     if (pullKey && slots.pull.msg && slots.pull.msg.checksFailing !== failing) {
       slots.pull.msg = { ...slots.pull.msg, checksFailing: failing };

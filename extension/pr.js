@@ -35,22 +35,24 @@ async function getContext(owner, repo, number, facts) {
 
 async function refreshPr(owner, repo, number, viewer, team = []) {
   await checkBudget(1);
-  const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues/${number}`;
-  let issue;
+  const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  let pull;
   try {
-    ({ data: issue } = await ghFetch(base));
+    ({ data: pull } = await ghFetch(`${base}/pulls/${number}`));
   } catch (e) {
     if (e.kind === 'gone') return { fetchedAt: Date.now(), gone: true };
     throw e;
   }
-  if (!issue.pull_request) return { fetchedAt: Date.now(), gone: true };
-  let facts = PreflightMyPr.prFacts(issue);
+  let facts = PreflightMyPr.prFacts({ ...pull, pull_request: { merged_at: pull.merged_at } });
+  let timelineError = false;
   // The timeline only for a PR the tracker may speak about: saves a call for everyone else.
   if (PreflightMyPr.wantsTracker(facts, viewer, team)) {
     await checkBudget(1);
-    facts = PreflightMyPr.prFacts(issue, (await readTimeline(base)).events);
+    try {
+      facts = PreflightMyPr.prFacts({ ...pull, pull_request: { merged_at: pull.merged_at } }, (await readTimeline(`${base}/issues/${number}`)).events);
+    } catch { timelineError = true; }
   }
-  return { fetchedAt: Date.now(), facts };
+  return { fetchedAt: Date.now(), facts, timelineError };
 }
 
 // What the tracker needs from the repo verdict (cached 24 hours), or null.
@@ -76,13 +78,12 @@ async function teamLogins(owner, repo) {
 // otherAuthor: the page header shows someone else wrote this PR.
 async function getPrStatus(owner, repo, number, viewer, checksFailing = null, otherAuthor = false) {
   const team = await teamLogins(owner, repo);
-  const onTeam = team.includes(viewer.toLowerCase());
-  if (otherAuthor && !onTeam) return { status: 'gone' }; // 0 calls
+  const onTeam = !!viewer && team.includes(viewer.toLowerCase());
   const key = `${CACHE_PREFIXES.pr}${owner}/${repo}#${number}`.toLowerCase();
   const { [key]: cached } = await chrome.storage.local.get(key);
   const now = Date.now();
   // A saved entry without the timeline is enough unless this viewer is its author.
-  const fresh = cached && now - cached.fetchedAt < CFG.issueCacheMs && (cached.gone || cached.facts.timeline || !PreflightMyPr.wantsTracker(cached.facts, viewer, team));
+  const fresh = cached && now - cached.fetchedAt < CFG.issueCacheMs && (cached.gone || cached.facts.timeline || cached.timelineError || !PreflightMyPr.wantsTracker(cached.facts, viewer, team));
   let entry = fresh ? cached : null;
   if (!entry) {
     if (!inFlight.has(key)) {
@@ -96,17 +97,18 @@ async function getPrStatus(owner, repo, number, viewer, checksFailing = null, ot
     }
   }
   if (entry.gone) return { status: 'gone' };
-  const own = entry.facts.author && entry.facts.author.toLowerCase() === viewer.toLowerCase();
+  if (entry.timelineError) return { status: 'ok', issue: { ...PreflightMyPr.prStateLine(entry.facts), notes: ['Review details could not be checked right now. GitHub PR state was checked separately.'] } };
+  const own = !!viewer && entry.facts.author && entry.facts.author.toLowerCase() === viewer.toLowerCase();
   if (onTeam && !own) {
     // Merged, closed, or the author is on the team: no line and no searches.
     if (!PreflightMyPr.wantsContext(entry.facts, viewer, team)) return { status: 'gone' };
     const counts = await getContext(owner, repo, number, entry.facts);
     const line = counts && PreflightMyPr.contextLine(counts);
-    return line ? { status: 'ok', issue: line } : { status: 'gone' };
+    return { status: 'ok', issue: PreflightMyPr.prStateLine(entry.facts, line) };
   }
-  if (!PreflightMyPr.wantsTracker(entry.facts, viewer, team)) return { status: 'gone' };
+  if (!PreflightMyPr.wantsTracker(entry.facts, viewer, team)) return { status: 'ok', issue: PreflightMyPr.prStateLine(entry.facts) };
   const repoInfo = await repoForTracker(owner, repo);
   const ctx = { viewer, teamLogins: team, teamPending: !repoInfo || repoInfo.teamPending, checksFailing, repo: repoInfo, now: Date.now() };
   const line = PreflightMyPr.trackerLine(entry.facts, ctx, CFG);
-  return line ? { status: 'ok', issue: line } : { status: 'gone' };
+  return { status: 'ok', issue: PreflightMyPr.prStateLine(entry.facts, line) };
 }
