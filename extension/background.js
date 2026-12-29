@@ -424,8 +424,12 @@ async function getAssets() {
   return assets;
 }
 
+let githubScanEnabled = true;
+chrome.storage.local.get({ githubScanEnabled: true }).then((value) => { githubScanEnabled = value.githubScanEnabled !== false });
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.githubScanEnabled) githubScanEnabled = changes.githubScanEnabled.newValue !== false });
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id || !msg) return false;
+  if (['repoVerdict', 'issueStatus', 'prStatus'].includes(msg.type) && !githubScanEnabled) { sendResponse({ status: 'disabled' }); return false; }
   let work;
   if (msg.type === 'assets') {
     work = getAssets();

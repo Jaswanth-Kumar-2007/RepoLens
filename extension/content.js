@@ -46,6 +46,7 @@
   }
 
   function viewFromReply(reply) {
+    if (reply.status === 'disabled') return null;
     if (reply.status === 'gone') return null; // missing, private, or a PR: show nothing
     if (reply.status === 'ok') return reply.verdict ? { kind: 'verdict', verdict: reply.verdict } : { kind: 'issue', issue: reply.issue };
     const text = describeError(reply.kind, { resetAt: reply.resetAt, status: reply.httpStatus });
