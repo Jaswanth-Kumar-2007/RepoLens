@@ -5,14 +5,15 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import {
-  clearOAuthStateCookie, clearSessionCookie, oauthStateCookie, readOAuthState, readSession, resolveSecret, sessionCookie,
+  clearOAuthStateCookie, clearSessionCookie, oauthStateCookie, readOAuthState, readSession, resolveSecret, sessionCookie, signSession,
 } from './session.js'
 import { createStore } from './store.js'
 import { applyUpdate, ValidationError } from './validate.js'
 
 const MAX_BODY_BYTES = 1024 * 1024
 const RATE_WINDOW_MS = 60 * 1000
-const RATE_MAX = 240
+const RATE_READ_MAX = 600 // per minute per client, reads
+const RATE_WRITE_MAX = 120 // per minute per client, writes and sign-in attempts
 
 class HttpError extends Error {
   constructor(status, message, extra = {}) {
@@ -79,20 +80,30 @@ export function createApp(options = {}) {
   const hits = new Map()
   resolveSecret(env) // fail fast on a missing production secret
 
-  // A small in-memory limiter. It protects the OAuth endpoints and the JSON
-  // file store from a single noisy client; use a shared limiter if you scale out.
-  function limited(request) {
-    const forwarded = env.TRUST_PROXY === 'true' ? String(request.headers['x-forwarded-for'] || '').split(',')[0].trim() : ''
+  // Behind Render's (or any) load balancer every request arrives from the
+  // proxy's address, so limiting by socket IP would throttle ALL users together
+  // (that is what made sign-in "rate limited"). In production the client address
+  // is the last X-Forwarded-For entry, which the closest proxy appends.
+  const production = env.NODE_ENV === 'production' || (env.WEB_ORIGIN || '').startsWith('https://')
+  const trustProxy = env.TRUST_PROXY ? env.TRUST_PROXY === 'true' : production
+
+  // A small in-memory limiter, separate budgets for reads and writes, so ordinary
+  // browsing can never lock someone out of signing in. Health checks are exempt.
+  function limited(request, pathname) {
+    if (pathname === '/api/health') return false
+    const forwarded = trustProxy ? String(request.headers['x-forwarded-for'] || '').split(',').pop().trim() : ''
     const ip = forwarded || request.socket.remoteAddress || 'unknown'
+    const write = request.method !== 'GET' || pathname === '/api/auth/github/start'
+    const key = `${write ? 'w' : 'r'}:${ip}`
     const now = Date.now()
-    const entry = hits.get(ip)
+    const entry = hits.get(key)
     if (!entry || entry.reset < now) {
-      hits.set(ip, { count: 1, reset: now + RATE_WINDOW_MS })
-      if (hits.size > 10000) for (const [key, value] of hits) if (value.reset < now) hits.delete(key)
+      hits.set(key, { count: 1, reset: now + RATE_WINDOW_MS })
+      if (hits.size > 10000) for (const [k, value] of hits) if (value.reset < now) hits.delete(k)
       return false
     }
     entry.count += 1
-    return entry.count > RATE_MAX
+    return entry.count > (write ? RATE_WRITE_MAX : RATE_READ_MAX)
   }
 
   const allowedOrigin = (origin) => origin === webOrigin || /^(chrome|moz)-extension:\/\//.test(origin || '')
@@ -107,7 +118,7 @@ export function createApp(options = {}) {
       Vary: 'Origin',
       'Access-Control-Allow-Origin': allowedOrigin(origin) ? origin : webOrigin,
       'Access-Control-Allow-Credentials': 'true',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
       ...headers,
     })
@@ -162,8 +173,10 @@ export function createApp(options = {}) {
       }
       try {
         const user = await githubUser(await githubToken(code, env))
-        const cookie = sessionCookie({ userId: `github:${user.id}`, login: user.login, exp: Date.now() + 7 * 24 * 60 * 60 * 1000 })
-        return redirect(response, webUrl({ view: 'dashboard' }), [cookie, clearOAuthStateCookie()])
+        const payload = { userId: `github:${user.id}`, login: user.login, exp: Date.now() + 7 * 24 * 60 * 60 * 1000 }
+        // The signed session also travels in the URL fragment (never sent to any server)
+        // so the website works even where third-party cookies are blocked.
+        return redirect(response, `${webUrl({ view: 'dashboard' })}#session=${signSession(payload)}`, [sessionCookie(payload), clearOAuthStateCookie()])
       } catch (error) {
         console.error('OAuth callback failed:', error.message)
         return redirect(response, webUrl({ view: 'dashboard', auth_error: 'github' }), [clearOAuthStateCookie()])
@@ -200,13 +213,14 @@ export function createApp(options = {}) {
   const server = http.createServer(async (request, response) => {
     try {
       if (request.method === 'OPTIONS') return send(request, response, 204)
-      if (limited(request)) throw new HttpError(429, 'Too many requests')
+      const pathname = new URL(request.url, 'http://x').pathname
+      if (limited(request, pathname)) throw new HttpError(429, 'Too many requests. Wait a minute and try again.', { retryAfter: 60 })
       await route(request, response, new URL(request.url, `http://${request.headers.host || 'localhost'}`))
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500
       if (status >= 500) console.error('Request failed:', error)
       if (response.headersSent) return response.end()
-      send(request, response, status, { error: status >= 500 ? 'Internal server error' : error.message })
+      send(request, response, status, { error: status >= 500 ? 'Internal server error' : error.message }, error.retryAfter ? { 'Retry-After': String(error.retryAfter) } : {})
     }
   })
   server.requestTimeout = 30000

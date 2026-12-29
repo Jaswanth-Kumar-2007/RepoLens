@@ -46,6 +46,7 @@ The extension is **read-only on GitHub**, works without an account, and caches a
 ### 🔎 GitHub intelligence (extension)
 
 - **Repository verdict** from outside-contributor PRs: merged / closed / waiting counts, typical time to merge, activity, beginner issues, and sample-size caveats.
+- **Paused detection**: a repo that merged outside PRs before but has had none in the last 14 days is flagged *PAUSED* instead of *OPEN*.
 - **Issue availability**: closed, assigned, linked PRs, recent and stale claims, and comment-based claim signals.
 - **Your own PRs**: drafts, requested changes, approvals, failed checks, review bots, and how long is normal to wait.
 - **Maintainer context** for a PR's author, only where the evidence supports it.
@@ -70,6 +71,7 @@ The extension is **read-only on GitHub**, works without an account, and caches a
 
 ### 🎨 Design
 
+- A detailed **Features** section on the landing page, and a home page that recognises you once you are signed in.
 - Obsidian glass theme with a chrome serif display face and mint/violet light.
 - **3D**: an interactive wireframe lens on the landing and sign-in screens, pointer-driven card tilt, and a spinning CSS-3D mark in the popup.
 - Respects `prefers-reduced-motion`, keyboard accessible, responsive down to phone widths.
@@ -78,18 +80,18 @@ The extension is **read-only on GitHub**, works without an account, and caches a
 
 > The records below are demo data. No GitHub account is needed to view the public landing page.
 
+<p align="center"><img src="docs/screenshots/landing-page.png" alt="Landing page with the interactive 3D lens" width="100%" /><br /><sub><b>Landing page</b> — interactive 3D lens, glass UI and chrome serif type</sub></p>
+
+<p align="center"><img src="docs/screenshots/features.png" alt="Features section: nine cards describing the verdict, issue availability, PR tracker, tracked work, bookmarks, programs, review tools, sync and privacy" width="100%" /><br /><sub><b>Features</b> — what each part of Repo Lens does, in detail</sub></p>
+
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/landing-page.png" alt="Landing page with the 3D lens" /><br /><sub><b>Landing page</b> — interactive 3D lens</sub></td>
     <td width="50%"><img src="docs/screenshots/dashboard-overview.png" alt="Dashboard overview" /><br /><sub><b>Dashboard</b> — overview with live stats and checklist</sub></td>
-  </tr>
-  <tr>
     <td width="50%"><img src="docs/screenshots/tracked-work.png" alt="Tracked work" /><br /><sub><b>Tracked work</b> — stage, filter, notes</sub></td>
-    <td width="50%"><img src="docs/screenshots/programs.png" alt="Programs" /><br /><sub><b>Programs</b> — guided contribution paths</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><img src="docs/screenshots/extension-popup.png" alt="Extension popup" width="260" /><br /><sub><b>Extension popup</b></sub></td>
-    <td width="50%" align="center"><img src="docs/screenshots/mobile-landing.png" alt="Mobile landing page" width="260" /><br /><sub><b>Mobile</b></sub></td>
+    <td width="50%"><img src="docs/screenshots/programs.png" alt="Programs" /><br /><sub><b>Programs</b> — guided contribution paths</sub></td>
+    <td width="50%" align="center"><img src="docs/screenshots/extension-popup.png" alt="Extension popup" width="240" />&nbsp;<img src="docs/screenshots/mobile-landing.png" alt="Mobile landing page" width="240" /><br /><sub><b>Extension popup</b> and <b>mobile</b></sub></td>
   </tr>
 </table>
 

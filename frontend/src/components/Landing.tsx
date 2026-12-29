@@ -9,7 +9,20 @@ const DEMOS = {
 } as const
 type Demo = keyof typeof DEMOS
 
-export default function Landing({ onEnter, onLogin, notice }: { onEnter: () => void; onLogin: () => void; notice?: string }) {
+type Feature = { icon: string; title: string; lead: string; points: string[]; tag: string }
+const FEATURES: Feature[] = [
+  { icon: '◎', tag: 'Extension', title: 'Repository verdict', lead: 'A one-line answer on every repo page: is it worth your time?', points: ['Merged, closed and still-waiting counts for outside-contributor PRs', 'Typical time to merge and how long open PRs have waited', 'Flags repos that stopped accepting outside PRs, even if their history looks open', 'Always shows the sample size, never a bare percentage'] },
+  { icon: '✓', tag: 'Extension', title: 'Issue availability', lead: 'Know if an issue is really free before you comment.', points: ['Closed, assigned, or already has a linked PR', 'Recent and stale "can I work on this?" claims detected from comments', 'One click to list issues nobody has taken'] },
+  { icon: '↗', tag: 'Extension', title: 'Your PR tracker', lead: 'Plain-language guidance on your own pull requests.', points: ['Draft, changes requested, approved, failing checks, waiting on review', 'How long a wait is normal for this repo, and when it is fair to ask', 'Context about an author for maintainers, only when the evidence supports it'] },
+  { icon: '▤', tag: 'Workspace', title: 'Tracked work', lead: 'A clear line from the first issue you save to the PR you ship.', points: ['Track from GitHub in one click, or paste a URL', 'GitHub state stays separate from your own progress: Saved, Working on it, PR submitted, Done', 'Notes, tags, search, stage filter and safe re-tracking that never resets your progress'] },
+  { icon: '☆', tag: 'Workspace', title: 'Bookmarks', lead: 'Keep the pages worth coming back to, with context.', points: ['Save any web page from the dashboard or the extension popup', 'Title, description, tags and program on every save', 'Saving the same page twice never overwrites your edits'] },
+  { icon: '✦', tag: 'Programs', title: 'Program guidance', lead: 'Checklists for the programs you are preparing for.', points: ['GSoC, LFX Mentorship, Outreachy, Season of Docs, MLH Fellowship, Hacktoberfest, Rails Girls Summer of Code', 'Official links and a tickable checklist with real progress', 'Create custom paths with your own link and steps'] },
+  { icon: '⌘', tag: 'Extension', title: 'Review tools', lead: 'Faster pull-request reviews on GitHub.', points: ['Collapse or expand diff files, collapse by regex, fold added or removed lines', 'Changed-file tree, whitespace toggle and remembered collapse state', 'One-click code copy and highlighted @mentions of you'] },
+  { icon: '⟳', tag: 'Sync', title: 'Private, synced workspace', lead: 'One workspace across the website and the extension.', points: ['Sign in with GitHub (read-only profile access)', 'Saves made while signed out are uploaded the next time you sign in', 'Your data is only sent to Repo Lens when you are signed in'] },
+  { icon: '🛡', tag: 'Privacy', title: 'Read-only and careful', lead: 'Repo Lens never changes anything on GitHub.', points: ['Public GitHub data only, no identity sent to the GitHub API', 'Caching and rate-limit awareness, with the last known result as fallback', 'No account needed for repository insights'] },
+]
+
+export default function Landing({ onEnter, onLogin, notice, signedInAs }: { onEnter: () => void; onLogin: () => void; notice?: string; signedInAs?: string }) {
   const [demo, setDemo] = useState<Demo>('Repository insights')
   const current = DEMOS[demo]
   return (
@@ -18,10 +31,13 @@ export default function Landing({ onEnter, onLogin, notice }: { onEnter: () => v
       <header className="landing-nav">
         <div className="landing-brand"><span className="brand-mark"><span /></span>repo<span>lens</span></div>
         <nav aria-label="Sections">
+          <a href="#features">Features</a>
           <a href="#how">How it works</a>
           <a href="#install">Install</a>
         </nav>
-        <button className="landing-login" onClick={onLogin}>Sign in with GitHub <Icon name="arrow" /></button>
+        {signedInAs
+          ? <button className="landing-login" onClick={onEnter}>Open workspace · {signedInAs} <Icon name="arrow" /></button>
+          : <button className="landing-login" onClick={onLogin}>Sign in with GitHub <Icon name="arrow" /></button>}
       </header>
       {notice && <p className="app-banner" role="alert">{notice}</p>}
       <section className="hero">
@@ -51,6 +67,23 @@ export default function Landing({ onEnter, onLogin, notice }: { onEnter: () => v
             </div>
           </div>
           <div className="floating-note"><span>✦</span><div><b>Clear context, better choices.</b><small>Make your next contribution count.</small></div></div>
+        </div>
+      </section>
+      <section className="features-section" id="features">
+        <div className="section-intro">
+          <span className="hero-kicker">WHAT YOU GET</span>
+          <h2>Everything for your next contribution.</h2>
+          <p>A browser extension that reads GitHub for you, and a private workspace that keeps your progress. Here is exactly what each part does.</p>
+        </div>
+        <div className="feature-grid">
+          {FEATURES.map((feature) => (
+            <article className="feature-card" key={feature.title}>
+              <div className="feature-head"><span className="feature-icon" aria-hidden="true">{feature.icon}</span><span className="feature-tag">{feature.tag}</span></div>
+              <h3>{feature.title}</h3>
+              <p className="feature-lead">{feature.lead}</p>
+              <ul>{feature.points.map((point) => <li key={point}>{point}</li>)}</ul>
+            </article>
+          ))}
         </div>
       </section>
       <section className="demo-section" id="how">

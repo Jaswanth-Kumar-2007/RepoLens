@@ -88,16 +88,26 @@
 /* Each state has its own glyph as well as a colour (never colour alone). */
 .glyph {
   display: inline-block;
-  width: 1em;
-  margin-right: 4px;
-  font-weight: 600;
+  flex: none;
+  /* The glyph is a short word (OPEN, QUIET), so it is a small tag that sizes
+     to its text and never overlaps the headline next to it. */
+  width: auto;
+  margin-right: 8px;
+  padding: 0 6px;
+  font: 600 10px/16px var(--fontStack-monospace, ui-monospace, 'SFMono-Regular', Consolas, monospace);
+  letter-spacing: 0.06em;
   text-align: center;
+  white-space: nowrap;
+  vertical-align: 1px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
 }
 [data-state='open'] .glyph { color: var(--fgColor-success, var(--color-success-fg)); }
 [data-state='selective'] .glyph,
 [data-state='aboutHalf'] .glyph,
 [data-state='aboutFifth'] .glyph,
 [data-state='notLately'] .glyph,
+[data-state='paused'] .glyph,
 [data-state='slow'] .glyph { color: var(--fgColor-attention, var(--color-attention-fg)); }
 [data-state='hard'] .glyph,
 [data-state='locked'] .glyph,

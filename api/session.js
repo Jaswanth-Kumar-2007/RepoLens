@@ -30,7 +30,10 @@ function readCookie(request, name) {
 }
 
 function readSigned(request, name) {
-  const token = readCookie(request, name)
+  return verifyToken(readCookie(request, name))
+}
+
+function verifyToken(token) {
   if (!token) return null
   const [body, signature, extra] = token.split('.')
   if (!body || !signature || extra !== undefined) return null
@@ -45,7 +48,17 @@ function readSigned(request, name) {
   }
 }
 
-export const readSession = (request) => readSigned(request, 'repolens_session')
+// Browsers that block third-party cookies (the website and API are different
+// sites) cannot keep the cookie, so the website may send the same signed session
+// as `Authorization: Bearer <token>`. The extension keeps using the cookie.
+function bearerToken(request) {
+  const header = request.headers.authorization || ''
+  return header.startsWith('Bearer ') ? header.slice(7).trim() : null
+}
+// A valid signature is not enough: the OAuth-state token is signed too, so only a
+// payload that names a user counts as a session.
+const asSession = (value) => (value && typeof value.userId === 'string' ? value : null)
+export const readSession = (request) => asSession(readSigned(request, 'repolens_session')) || asSession(verifyToken(bearerToken(request)))
 export const readOAuthState = (request) => readSigned(request, 'repolens_oauth_state')
 
 // The website (Vercel) and API (Render) are different sites in production, so

@@ -87,7 +87,7 @@ ALLOW_DEV_IDENTITY=false
 DATABASE_PATH=/var/data/workspaces.json
 ```
 
-In production the API refuses to start unless `SESSION_SECRET` is at least 32 characters. Set `TRUST_PROXY=true` on Render so the built-in rate limiter sees real client IPs. Do not set `ALLOW_DEV_IDENTITY=true` in production. That option accepts a caller-provided identity and is only for local API testing.
+In production the API refuses to start unless `SESSION_SECRET` is at least 32 characters. The built-in rate limiter trusts `X-Forwarded-For` automatically in production (override with `TRUST_PROXY=false`). Do not set `ALLOW_DEV_IDENTITY=true` in production. That option accepts a caller-provided identity and is only for local API testing.
 
 ### GitHub OAuth application
 

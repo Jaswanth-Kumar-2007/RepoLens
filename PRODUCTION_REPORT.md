@@ -79,6 +79,24 @@ Tests: `api/tests/` — 12 passing. They cover auth/forgery, sanitising, origin 
 | Fake sample data in the legacy popup; URLs hard-coded in two places. | Legacy files removed. URLs live in `repolens-config.js`. |
 | Packaging script listed files by hand (a missing file would ship a broken extension) and wrote backslash zip paths. | Packs everything except tests/docs, validates every file the manifest references, forward-slash zip paths. `repolens-extension.zip` was rebuilt. |
 
+### Verdict accuracy follow-up: "Open" on a repo that had stopped taking outside PRs
+
+Reported on `ruxailab/RUXAILAB`: the panel said "Open to outside PRs | 73 of 103 merged" although the repo was no longer accepting outside issues/PRs, and the "OPEN" tag overlapped the headline text.
+
+- **Cause 1 (overlap):** the state tag is a word (`OPEN`) but the CSS still gave it a one-character width. Fixed in `ui/badge.css`: the tag is now a small pill that sizes to its text.
+- **Cause 2 (wrong verdict):** the verdict only judges PRs 30–120 days old, so it could not see that outside PRs had stopped. Live data: ~1 outside PR a day until 14 Dec, none in the 15 days since, while GitHub still reports `pull_request_creation_policy: all`. A limit like that is not visible through the public API, so the tool now looks for the symptom.
+- **Fix:** one extra search (only when the verdict rests on a full sample) counts outside PRs opened in the last 14 days. If the repo had steady outside activity before (10+ judged outside PRs in the newer window) and the recent check is complete with zero outside PRs, the state becomes **`paused`**: "Merged before, but no outside PRs lately | 73 of 103 merged | none in 14 days", with advice to check whether outside contributions are paused. Live run against ruxailab now gives exactly that; pandas is unchanged ("Selective").
+- **Limits:** this detects a pause, it cannot prove the reason (an interaction limit, a break after a programme, or a quiet fortnight). It only fires when the check is complete (<100 PRs in 14 days) and the repo was clearly active before, and the wording says "may have paused". Cache key bumped to `repo:v15`. Tests added (6 passing in `verdict-policy.test.js`). Costs one more of GitHub's 10 free searches per minute for each repo refreshed.
+
+### Sign-in loop and "rate limited" after GitHub login
+
+- **Rate limit:** the API limited by the socket address. On Render every request arrives from the load balancer, so all users shared one 240/min budget and sign-in was refused with 429. Now limits are per real client (last `X-Forwarded-For` entry in production), reads (600/min) and writes/sign-ins (120/min) are separate, and `/api/health` is exempt. The site shows a clear "Too many requests, wait a minute" screen for a 429.
+- **Back to "Sign in" after signing in:** the session lived only in a cross-site cookie (Render vs Vercel), which Chrome/Safari/Brave and others block, so the website never saw the session. The callback now also returns the signed session in the URL fragment; the site stores it and sends `Authorization: Bearer` (the API accepts cookie or bearer; the OAuth-state token cannot be used as a session). The extension keeps using the cookie.
+- **Home page knew nothing about the session:** it always showed "Sign in with GitHub". It now checks the session on load and shows "Open workspace · <login>".
+- **Landing:** a detailed Features section (9 cards: verdict, issue availability, PR tracker, tracked work, bookmarks, programs, review tools, sync, privacy).
+- Tests: 15 passing (bearer auth, per-client limits, state-token rejection). Verified end to end with the real API and the site in a browser using a signed token (no cookie).
+- **Deploy needed:** redeploy both the API (Render) and the website (Vercel). The old API would not accept the token.
+
 ### Design pass (3D redesign)
 
 | Area | Change |

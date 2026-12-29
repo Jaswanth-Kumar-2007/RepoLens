@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const OUTSIDE_TIP = "Pull requests from people who aren't maintainers of this repo.";
-  const GLYPHS = { open: 'OPEN', selective: 'SELECTIVE', hard: 'CLOSED', aboutHalf: 'HALF', aboutFifth: 'FEW', slow: 'SLOW', quiet: 'QUIET', archived: 'ARCHIVED', locked: 'LOCKED', notLately: 'QUIET', earlyOpen: 'OPEN', earlyHard: 'CLOSED', earlyMixed: 'MIXED', few: 'FEW', noneYet: 'NEW', stale: 'STALE', partial: 'PARTIAL', pendingFacts: 'CHECKING' };
+  const GLYPHS = { open: 'OPEN', selective: 'SELECTIVE', hard: 'CLOSED', aboutHalf: 'HALF', aboutFifth: 'FEW', slow: 'SLOW', quiet: 'QUIET', archived: 'ARCHIVED', locked: 'LOCKED', notLately: 'QUIET', paused: 'PAUSED', earlyOpen: 'OPEN', earlyHard: 'CLOSED', earlyMixed: 'MIXED', few: 'FEW', noneYet: 'NEW', stale: 'STALE', partial: 'PARTIAL', pendingFacts: 'CHECKING' };
   // Issue levels 1-7: closed, assigned, PR open, recent claim, stale claim,
   // PRs closed without merging, free. "own": the viewer's own PR is open,
   // which is news, not a warning, so it gets a neutral mark.

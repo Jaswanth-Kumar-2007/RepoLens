@@ -15,8 +15,10 @@ import { BookmarksView, Overview, ProgramsView, WorkView } from './components/Vi
 import type { View } from './components/Views'
 import { PROGRAMS, clearLocalWorkspaceData, loadChecklists, loadCustomPrograms, saveChecklists, saveCustomPrograms } from './data/programs'
 import type { Program } from './data/programs'
-import { ApiUnavailable, loadSession, normalizePageUrl, parseGithubWork, signInUrl, signOut, writeWorkspace } from './lib/workspace'
+import { ApiUnavailable, captureSessionFromUrl, loadSession, normalizePageUrl, parseGithubWork, signInUrl, signOut, writeWorkspace } from './lib/workspace'
 import type { Stage, Workspace } from './lib/workspace'
+
+captureSessionFromUrl() // store the session handed back by GitHub sign-in before anything reads it
 
 type Status = 'loading' | 'unavailable' | 'signed-out' | 'synced'
 const EMPTY: Workspace = { tracked: [], bookmarks: [], programs: [] }
@@ -43,6 +45,7 @@ export default function RepoLensApp() {
   const [authNotice] = useState(consumeAuthError)
   const [landing, setLanding] = useState(() => new URLSearchParams(window.location.search).get('view') !== 'dashboard' && !authNotice)
   const [status, setStatus] = useState<Status>('loading')
+  const [rateLimited, setRateLimited] = useState(false)
   const [user, setUser] = useState('')
   const [workspace, setWorkspace] = useState<Workspace>(EMPTY)
   const [view, setView] = useState<View>(() => (['overview', 'work', 'bookmarks', 'programs'] as const).find((name) => name === window.location.hash.slice(1)) || 'overview')
@@ -63,23 +66,24 @@ export default function RepoLensApp() {
   const refresh = useCallback(async () => {
     try {
       const session = await loadSession()
+      setRateLimited(false)
       if (session.mode === 'synced') { setUser(session.user); setWorkspace(session.workspace); setStatus('synced') } else setStatus('signed-out')
     } catch (error) {
+      setRateLimited(error instanceof ApiUnavailable && error.status === 429)
       // Keep showing what we have when only a background refresh fails.
       setStatus((current) => (current === 'synced' && error instanceof ApiUnavailable ? current : 'unavailable'))
     }
   }, [])
 
-  // Load the workspace when the dashboard opens, and again when the tab regains
-  // focus so items saved from the extension appear without a manual reload.
+  // Check the session as soon as the site opens (so the home page knows you are
+  // signed in) and again when the tab regains focus, so items saved from the
+  // extension appear without a manual reload.
   useEffect(() => {
-    if (landing) return
-    setStatus((current) => (current === 'synced' ? current : 'loading'))
     void refresh()
     const onVisible = () => { if (document.visibilityState === 'visible') void refresh() }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
-  }, [landing, refresh])
+  }, [refresh])
 
   const programs = useMemo(() => [...PROGRAMS, ...customPrograms], [customPrograms])
   const selectedName = workspace.programs[0] || PROGRAMS[0].name
@@ -161,9 +165,9 @@ export default function RepoLensApp() {
   const login = () => window.location.assign(signInUrl())
   const enter = () => { window.history.replaceState(null, '', '?view=dashboard'); setLanding(false) }
 
-  if (landing) return <Landing onEnter={enter} onLogin={login} notice={authNotice} />
+  if (landing) return <Landing onEnter={enter} onLogin={login} notice={authNotice} signedInAs={status === 'synced' ? user : ''} />
   if (status === 'loading') return <div className="auth-loading" role="status">Loading your workspace…</div>
-  if (status === 'unavailable') return <ApiDown onRetry={() => { setStatus('loading'); void refresh() }} onBack={() => setLanding(true)} />
+  if (status === 'unavailable') return <ApiDown rateLimited={rateLimited} onRetry={() => { setStatus('loading'); void refresh() }} onBack={() => setLanding(true)} />
   if (status === 'signed-out') return <LoginRequired onLogin={login} onBack={() => setLanding(true)} notice={authNotice} />
 
   const initials = user.slice(0, 2).toUpperCase() || 'GH'
@@ -230,15 +234,15 @@ function LoginRequired({ onLogin, onBack, notice }: { onLogin: () => void; onBac
   )
 }
 
-function ApiDown({ onRetry, onBack }: { onRetry: () => void; onBack: () => void }) {
+function ApiDown({ onRetry, onBack, rateLimited }: { onRetry: () => void; onBack: () => void; rateLimited: boolean }) {
   return (
     <div className="auth-gate">
       <LensScene />
       <div className="auth-gate-card">
         <span className="brand-mark"><span /></span>
-        <span className="eyebrow">CONNECTION PROBLEM</span>
-        <h1>We can't reach Repo Lens.</h1>
-        <p>The workspace service didn't respond. It may be waking up (free hosting sleeps when idle) or you may be offline. Your saved data is safe.</p>
+        <span className="eyebrow">{rateLimited ? 'SLOW DOWN' : 'CONNECTION PROBLEM'}</span>
+        <h1>{rateLimited ? 'Too many requests.' : "We can't reach Repo Lens."}</h1>
+        <p>{rateLimited ? 'The workspace service is asking for a short pause. Wait about a minute, then try again. Your saved data is safe.' : "The workspace service didn't respond. It may be waking up (free hosting sleeps when idle) or you may be offline. Your saved data is safe."}</p>
         <button className="primary" onClick={onRetry}>Try again</button>
         <button className="text-button center" onClick={onBack}>Back to home</button>
       </div>

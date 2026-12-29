@@ -19,6 +19,7 @@
     aboutFifth: 'About 1 in 5 outside PRs get merged',
     slow: 'Slow to review',
     quiet: 'Quiet lately',
+    paused: 'Merged before, but no outside PRs lately',
     archived: "Archived. PRs can't be merged.",
     locked: 'Closed to outside PRs. Only collaborators can open them.',
     // Small repos (fewer than minOutsidePrs outside PRs): never a dead end.
@@ -46,6 +47,7 @@
     aboutFifth: 'Ask a maintainer in an issue before you invest time, or pick another repo.',
     slow: 'Expect a long wait. Ask in an issue whether a maintainer has time to review before you start.',
     quiet: 'Check whether maintainers still reply to issues before you start.',
+    paused: "Ask in an issue, or check the repo's README or Discord, to see whether outside contributions are paused before you start.",
     archived: 'Look for an active fork or a similar project to contribute to.',
     locked: 'Help through issues instead, or pick a repo that accepts outside PRs.',
     notLately: 'Ask in an issue whether outside PRs are still welcome before you start.',
@@ -272,6 +274,7 @@
       aboutHalf: ['Maybe.', 'About half of the outside PRs here get merged.'],
       aboutFifth: ['Probably not.', 'About 1 in 5 outside PRs here get merged.'],
       hard: s.mergedOutside === 0 ? ['No.', `None of the ${num(s.judgedOutside)} outside PRs checked was merged.`] : ['Probably not.', 'Few outside PRs get merged here.'],
+      paused: ['Maybe.', `Outside PRs were merged before, but none was opened in the last ${cfg.pausedDays} days. The maintainers may have paused outside contributions.`],
       notLately: ['Maybe.', `Older outside PRs got merged, but none of the ${recentOf(entry, byOthers).n} opened in the last ${span(cfg.maxPrAgeDays)}.`],
       earlyOpen: ["Probably. Limited data:", `${m} of the ${n} outside PRs here were merged.`],
       earlyHard: ["Probably not. Limited data:", `None of the ${n} outside PRs here was merged.`],
@@ -479,6 +482,10 @@
     const recent = recentOf(entry, byOthers);
     const fbOk = entry.fallback && !entry.fallback.error && entry.fallback.fetched;
     if (['open', 'selective', 'aboutHalf', 'aboutFifth', 'earlyOpen'].includes(state) && fbOk && recent.n >= cfg.recentNoneMin && recent.m === 0 && s.mergedOutside > 0) state = 'notLately';
+    // Steady outside activity that suddenly stopped: the merge history alone would still say "Open".
+    const sign = entry.recent && !entry.recent.error ? entry.recent : null;
+    const lead = (entry.windows || [])[0];
+    if (['open', 'selective', 'aboutHalf', 'aboutFifth', 'earlyOpen'].includes(state) && sign && sign.complete && sign.outside === 0 && lead && !lead.error && lead.judged >= cfg.pausedMinPace) state = 'paused';
     const stats = [];
     const reasons = [];
     // Hover text for a few lines, keyed by the line's exact text.
@@ -514,6 +521,9 @@
         if (young) stats.push(`${young} opened in the last ${cfg.minPrAgeDays} days`);
       } else if (state === 'stale') {
         stats.push(`last one opened ${monthYear(fb.lastOutsideOpenedAt)}`);
+      } else if (state === 'paused') {
+        stats.push(`${m} of ${n} merged`, `none in ${cfg.pausedDays} days`);
+        hints[`none in ${cfg.pausedDays} days`] = `Not one outside PR was opened here in the last ${cfg.pausedDays} days, although about ${num(entry.windows[0].judged)} were opened in the 45 days before that.`;
       } else if (state === 'notLately') {
         stats.push(`${m} of ${n} merged`, `none of the last ${recent.n}`);
         hints[`none of the last ${recent.n}`] = `Outside PRs opened ${cfg.minPrAgeDays} to ${cfg.maxPrAgeDays} days ago.`;
@@ -554,6 +564,7 @@
       if (wt && wt.error) reasons.push(`Missing: how long open PRs have waited. ${missingWhy(wt, now)}`);
       if (fb && fb.error) reasons.push(`Missing: older PRs. ${missingWhy(fb, now)}`);
 
+      if (state === 'paused') reasons.push(`Checked the ${num(entry.recent.total)} newest PRs (last ${cfg.pausedDays} days): none came from outside.`);
       for (const w of windows) if (!w.error) reasons.push(windowLine(w, byOthers));
       if (fb && !fb.error) {
         if (fb.total === 0) reasons.push(fb.excluded ? 'Also checked: no PRs ever opened here came from anyone but bots and the team.' : 'Also checked: this repo has never had a pull request.');

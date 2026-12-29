@@ -130,3 +130,19 @@ select.stage option, .filter-select option { background: #101630; color: #e8ebf3
 .demo-callout button .icon, .landing .icon { width: 14px; height: 14px; }
 .install-steps > div { padding: 20px 18px; border-left: 1px solid var(--line); }
 .install-steps b { margin-bottom: 26px; }
+
+/* ---- Landing: detailed features ------------------------------------- */
+.features-section { padding: 90px max(36px, calc((100% - 1128px) / 2)) 20px; }
+.feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 44px; }
+.feature-card { background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 24px; box-shadow: 0 24px 60px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .05); backdrop-filter: blur(12px); transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .18s ease-out, border-color .25s; position: relative; }
+.feature-card:hover { border-color: rgba(115, 224, 180, .4); }
+.feature-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.feature-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; font-size: 18px; color: var(--mint); background: rgba(115, 224, 180, .12); box-shadow: 0 0 20px rgba(115, 224, 180, .15); }
+.feature-tag { font: 9px 'DM Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--violet); border: 1px solid rgba(139, 123, 232, .35); border-radius: 99px; padding: 3px 8px; }
+.feature-card h3 { margin: 0 0 6px; font: 600 20px var(--display); color: #f3f5fa; letter-spacing: -.01em; }
+.feature-lead { margin: 0 0 14px; color: #c5cbd8; font-size: 12px; line-height: 1.6; }
+.feature-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+.feature-card li { position: relative; padding-left: 18px; color: var(--dim); font-size: 11px; line-height: 1.6; }
+.feature-card li::before { content: '✓'; position: absolute; left: 0; color: var(--mint); font-size: 10px; top: 1px; }
+@media (max-width: 980px) { .feature-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .feature-grid { grid-template-columns: 1fr; } .features-section { padding-inline: 20px; } }

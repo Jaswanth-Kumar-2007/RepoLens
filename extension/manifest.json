@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Repo Lens",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Understand GitHub contribution paths, track work, and prepare for open-source programs.",
   "minimum_chrome_version": "110",
   "permissions": ["storage", "activeTab"],

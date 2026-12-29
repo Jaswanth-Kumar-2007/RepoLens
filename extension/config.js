@@ -28,6 +28,12 @@
     // issues with any of these labels count as good first issues.
     goodFirstIssueLabels: ['good first issue', 'good-first-issue'],
     quietDays: 180, // no outsider merge for this long: "Quiet lately"
+    // Paused: steady outside PR activity (pausedMinPace judged outside PRs in the newer
+    // window) but not one outside PR opened in the last pausedDays. Maintainers may have
+    // paused outside contributions (ruxailab, Dec 2026: about one outside PR a day until
+    // 14 Dec, none since, yet its merge history still read "Open").
+    pausedDays: 14,
+    pausedMinPace: 10,
 
     // One API page; 100 is GitHub's maximum per_page.
     prSampleSize: 100,

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-const TARGETS = '.stats>div,.panel,.bookmark-card,.program-card,.next-step,.work-list,.demo-callout,.install-steps>div,.auth-gate-card'
+const TARGETS = '.feature-card,.stats>div,.panel,.bookmark-card,.program-card,.next-step,.work-list,.demo-callout,.install-steps>div,.auth-gate-card'
 
 /** Pointer-driven 3D tilt for card-like elements, by event delegation (one listener). */
 export function useTilt(enabled = true) {

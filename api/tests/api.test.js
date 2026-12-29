@@ -107,3 +107,30 @@ test('logout requires POST; unknown routes 404', async (t) => {
 test('production refuses to start without a strong session secret', () => {
   assert.throws(() => createApp({ env: { WEB_ORIGIN: 'https://app.example', SESSION_SECRET: 'short' } }), /SESSION_SECRET/)
 })
+
+test('a bearer token works like the cookie (for browsers that block third-party cookies)', async (t) => {
+  const ctx = await start(t)
+  const token = ctx.cookie.split('=')[1]
+  const me = await (await fetch(`${ctx.base}/api/auth/me`, { headers: { authorization: `Bearer ${token}` } })).json()
+  assert.equal(me.authenticated, true)
+  const res = await fetch(`${ctx.base}/api/workspace`, { method: 'PUT', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'upsert', item: { id: 'a', title: 'a' } }) })
+  assert.equal(res.status, 200)
+  assert.equal((await fetch(`${ctx.base}/api/auth/me`, { headers: { authorization: 'Bearer nonsense' } }).then((r) => r.json())).authenticated, false)
+})
+
+test('rate limits are per client behind a proxy, and reads never block sign-in', async (t) => {
+  const ctx = await start(t, { NODE_ENV: 'production', WEB_ORIGIN: 'http://localhost:5173' })
+  const as = (ip, path = '/api/auth/me') => fetch(`${ctx.base}${path}`, { headers: { 'x-forwarded-for': `10.0.0.1, ${ip}` } })
+  for (let i = 0; i < 130; i++) await as('1.1.1.1', '/api/workspace')
+  assert.equal((await as('2.2.2.2')).status, 200, 'another client is unaffected')
+  const start1 = await fetch(`${ctx.base}/api/auth/github/start`, { redirect: 'manual', headers: { 'x-forwarded-for': '1.1.1.1' } })
+  assert.notEqual(start1.status, 429, 'heavy reading does not exhaust the sign-in budget')
+  assert.equal((await fetch(`${ctx.base}/api/health`)).status, 200)
+})
+
+test('an OAuth-state token cannot be used as a session', async (t) => {
+  const ctx = await start(t)
+  const state = signSession({ state: 'abc', exp: Date.now() + 60000 })
+  const me = await (await fetch(`${ctx.base}/api/auth/me`, { headers: { authorization: `Bearer ${state}` } })).json()
+  assert.equal(me.authenticated, false)
+})

@@ -114,7 +114,24 @@ export function normalizeWorkspace(raw: unknown): Workspace {
   }
 }
 
-export class ApiUnavailable extends Error {}
+export class ApiUnavailable extends Error {
+  status: number
+  constructor(message: string, status = 0) { super(message); this.status = status }
+}
+
+// The API puts the signed session in the URL fragment after GitHub sign-in. It is
+// kept here and sent as a Bearer token, because browsers that block third-party
+// cookies (the site and API are on different domains) drop the session cookie.
+const TOKEN_KEY = 'repolens-session'
+export function captureSessionFromUrl() {
+  const match = /[#&]session=([^&]+)/.exec(window.location.hash)
+  if (!match) return
+  try { localStorage.setItem(TOKEN_KEY, decodeURIComponent(match[1])) } catch { /* storage blocked: the cookie may still work */ }
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+}
+const token = () => { try { return localStorage.getItem(TOKEN_KEY) } catch { return null } }
+const clearToken = () => { try { localStorage.removeItem(TOKEN_KEY) } catch { /* nothing to clear */ } }
+const authHeaders = (): Record<string, string> => { const value = token(); return value ? { Authorization: `Bearer ${value}` } : {} }
 
 export type Session = { mode: 'synced'; user: string; workspace: Workspace } | { mode: 'local' }
 
@@ -122,26 +139,28 @@ export type Session = { mode: 'synced'; user: string; workspace: Workspace } | {
 export async function loadSession(): Promise<Session> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/workspace`, { credentials: 'include' })
+    response = await fetch(`${API_URL}/workspace`, { credentials: 'include', headers: authHeaders() })
   } catch {
     throw new ApiUnavailable('Network error')
   }
-  if (!response.ok) throw new ApiUnavailable(`API responded ${response.status}`)
+  if (!response.ok) throw new ApiUnavailable(`API responded ${response.status}`, response.status)
   const value = await response.json().catch(() => null)
   if (value?.mode === 'synced') return { mode: 'synced', user: String(value.user || 'GitHub user'), workspace: normalizeWorkspace(value.workspace) }
+  if (token()) clearToken() // expired or invalid: stop sending it
   return { mode: 'local' }
 }
 
 /** Sends one record-level change; resolves with the server's authoritative workspace. */
 export async function writeWorkspace(update: Record<string, unknown>): Promise<Workspace> {
-  const response = await fetch(`${API_URL}/workspace`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(update) })
-  if (response.status === 401) throw new Error('Your session expired. Sign in again.')
+  const response = await fetch(`${API_URL}/workspace`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify(update) })
+  if (response.status === 401) { clearToken(); throw new Error('Your session expired. Sign in again.') }
   if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || `Save failed (${response.status})`)
   return normalizeWorkspace((await response.json()).workspace)
 }
 
 export async function signOut(): Promise<void> {
-  await fetch(`${API_URL}/auth/logout`, { method: 'POST', credentials: 'include' }).catch(() => undefined)
+  await fetch(`${API_URL}/auth/logout`, { method: 'POST', credentials: 'include', headers: authHeaders() }).catch(() => undefined)
+  clearToken()
 }
 
 export const signInUrl = () => `${API_URL}/auth/github/start`

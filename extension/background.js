@@ -288,6 +288,13 @@ async function refreshRepo(owner, repo, needOpenCount) {
         fallback = { ...(await run(query, 'desc', CFG.fallbackSampleSize)), excluded };
         sample = PreflightPrs.summarizeSearches(found, waiting, CFG, now, team, fallback);
       }
+      // Is anyone from outside still opening PRs? One more search, only when the
+      // verdict rests on a full sample and every window loaded.
+      if (sample.summary.judgedOutside >= CFG.minOutsidePrs && !found.some((w) => w.error)) {
+        const since = new Date(now - CFG.pausedDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        const reply = await run(`repo:${full} is:pr created:>=${since}`, 'desc', 100);
+        sample.recent = PreflightPrs.summarizeRecent(reply, CFG, now, team.logins ? new Set(team.logins) : null);
+      }
       // Team unknown: keep a trimmed copy of the PRs, so a later retry of
       // that one call can recompute the counts without searching again.
       if (team.error) {
@@ -308,7 +315,7 @@ async function refreshRepo(owner, repo, needOpenCount) {
       pushedAt: Date.parse(details.pushed_at) || null,
       ...sample,
       // A search failed: show what the others found, but don't keep it for a day.
-      partial: [...sample.windows, sample.waiting, sample.fallback].some((p) => p && (p.error || p.spreadLimitedAt)),
+      partial: [...sample.windows, sample.waiting, sample.fallback, sample.recent].some((p) => p && (p.error || p.spreadLimitedAt)),
       openPrs: needOpenCount && !details.archived ? await countOpenPrs(base) : null,
     };
   } catch (e) {
@@ -327,11 +334,12 @@ const inFlight = new Map();
 // repo v12: authors count outside drafts apart; process labels grew (Dec 2026).
 // repo v13: prefixed labels (ai/kind:bugfix) and bot: labels no longer count as rejections.
 // repo v14: GitHub PR creation policy is fetched with the current API version.
+// repo v15: the "paused" check (newest PRs, last pausedDays days).
 // team: the assignable list (logins, kept 7 days, never shown).
 // signs: a small repo's CONTRIBUTING file and good first issue count (24 hours).
 // pr: a PR's state, author and (own open PRs) timeline events, 1 hour.
 // who: three counts about a PR's author, for the repo's team, 1 hour.
-const CACHE_PREFIXES = { repo: 'repo:v14:', issue: 'issue:v3:', team: 'team:v1:', signs: 'signs:v2:', pr: 'pr:v1:', who: 'who:v1:' };
+const CACHE_PREFIXES = { repo: 'repo:v15:', issue: 'issue:v3:', team: 'team:v1:', signs: 'signs:v2:', pr: 'pr:v1:', who: 'who:v1:' };
 
 /**
  * Cache first; otherwise one shared fetch. On failure, reply with the error

@@ -368,7 +368,25 @@
     return teamPending && summary.regularPrs > summary.judgedOutside / 2 ? summary.othersJudged : summary.judgedOutside;
   }
 
+  // The "paused" check: the newest PRs (last cfg.pausedDays days), how many came
+  // from outside, and when the newest of them was opened. Only counts are kept.
+  // complete: GitHub had no more PRs than one search returns, so zero really is zero.
+  function summarizeRecent(reply, cfg, now = Date.now(), team = null) {
+    if (reply.error) return { error: reply.error, resetAt: reply.resetAt, status: reply.status };
+    const items = reply.data.items.map(normalize);
+    const outside = items.filter((p) => isOutsider(p) && !(team && team.has(login(p))));
+    const times = outside.map((p) => Date.parse(p.created_at)).filter(Number.isFinite);
+    return {
+      days: cfg.pausedDays,
+      total: reply.data.total_count,
+      complete: reply.data.total_count <= items.length,
+      outside: outside.length,
+      newestOutsideAt: times.length ? Math.max(...times) : null,
+    };
+  }
+
   const api = {
+    summarizeRecent,
     countedOutside,
     fallbackQuery,
     isBot,

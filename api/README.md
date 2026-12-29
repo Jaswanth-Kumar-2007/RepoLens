@@ -29,7 +29,8 @@ npm test
 - Writes are serialised and the database file is replaced atomically (`store.js`); an unreadable file is an error, never silently reset.
 - Cross-site writes are refused (Origin must be `WEB_ORIGIN` or the extension). Sessions are HMAC-signed, HttpOnly cookies.
 - Production (`https` `WEB_ORIGIN` or `NODE_ENV=production`) refuses to start without a 32+ character `SESSION_SECRET`.
-- A small per-IP rate limit (240 requests/minute). Behind a proxy such as Render set `TRUST_PROXY=true`.
+- A small per-client rate limit with separate budgets (600 reads and 120 writes/sign-ins per minute; `/api/health` exempt). In production the client IP is the last `X-Forwarded-For` entry; set `TRUST_PROXY=false` to use the socket address instead. (Limiting by the proxy's address made every user share one budget, which showed up as sign-in being "rate limited".)
+- Sessions are signed tokens accepted as the `repolens_session` cookie **or** `Authorization: Bearer`. After sign-in the callback also puts the token in the URL fragment so the website still works in browsers that block third-party cookies.
 - `ALLOW_DEV_IDENTITY=true` trusts an `X-User-Id` header. Local testing only.
 
 The JSON file adapter suits a single instance with a persistent disk. Move to a managed database before running several instances.
