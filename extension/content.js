@@ -1,13 +1,292 @@
-(function () {
-  const host = document.createElement('aside'); host.id = 'repolens-panel'; document.body.appendChild(host)
-  const shadow = host.attachShadow({ mode: 'open' })
-  const style = document.createElement('style'); style.textContent = `:host{all:initial;position:fixed;right:20px;bottom:20px;width:340px;z-index:2147483647;font-family:Inter,system-ui,sans-serif;color:#e8eef2}.box{background:#101b2c;border:1px solid #263951;border-radius:14px;box-shadow:0 16px 45px #06111dcc;overflow:hidden}.top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #263951}.logo{font-weight:800;letter-spacing:-.3px}.logo i{display:inline-block;width:8px;height:8px;background:#73e0b4;border-radius:50%;margin-right:7px}.close{border:0;background:none;color:#8fa1b5;font-size:18px;cursor:pointer}.body{padding:16px}.eyebrow{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#8fa1b5}.headline{font-size:17px;font-weight:750;margin:7px 0}.sub{font-size:11px;line-height:1.6;color:#aebccb}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:14px 0}.stat{background:#17263a;border-radius:8px;padding:9px}.stat b{display:block;color:#73e0b4;font-size:16px}.stat span{font-size:9px;color:#9baebe}.actions{display:flex;gap:7px;flex-wrap:wrap}.button{border:1px solid #334a66;background:#17263a;color:#dfe8ef;padding:8px 10px;border-radius:7px;font-size:10px;cursor:pointer}.button.primary{background:#73e0b4;color:#0b1b22;border-color:#73e0b4;font-weight:700}.foot{border-top:1px solid #263951;margin:14px -16px -2px;padding:10px 16px;font-size:9px;color:#7890a7}`; shadow.appendChild(style)
-  const box = document.createElement('div'); box.className = 'box'; shadow.appendChild(box)
-  const close = () => host.remove(); box.innerHTML = `<div class="top"><span class="logo"><i></i>repo lens</span><button class="close">×</button></div><div class="body"><div class="eyebrow">Loading public GitHub context</div><div class="headline">Reading this page…</div></div>`; box.querySelector('.close').onclick = close
-  const url = new URL(location.href); const parts = url.pathname.split('/').filter(Boolean); if (parts.length < 2 || parts[0] === 'login') return
-  const owner = parts[0], repo = parts[1], kind = parts[2] === 'issues' && parts[3] ? 'issue' : parts[2] === 'pull' && parts[3] ? 'pr' : 'repo', number = kind !== 'repo' ? parts[3] : null
-  const render = (title, copy, stats = [], actions = []) => { box.querySelector('.body').innerHTML = `<div class="eyebrow">${kind === 'repo' ? 'REPOSITORY INSIGHTS' : kind === 'issue' ? 'ISSUE AVAILABILITY' : 'YOUR PR GUIDANCE'}</div><div class="headline">${title}</div><div class="sub">${copy}</div>${stats.length ? `<div class="grid">${stats.map(([value, label]) => `<div class="stat"><b>${value}</b><span>${label}</span></div>`).join('')}</div>` : ''}<div class="actions">${actions.map((action) => `<button class="button ${action.primary ? 'primary' : ''}" data-action="${action.id}">${action.label}</button>`).join('')}</div><div class="foot">Public GitHub data · refreshed just now</div>`; box.querySelectorAll('[data-action]').forEach((button) => { button.onclick = () => { if (button.dataset.action === 'track') track(`${location.href}`, title); if (button.dataset.action === 'dashboard') window.open('http://localhost:5173', '_blank'); if (button.dataset.action === 'details') button.textContent = 'Read the methodology in the dashboard' } }) }
-  async function get(path) { return new Promise((resolve) => chrome.runtime.sendMessage({ type: 'github', path }, resolve)) }
-  async function track(url, title) { chrome.runtime.sendMessage({ type: 'workspace', method: 'PUT', body: { action: 'upsert', item: { id: url, kind: 'issue', url, title, repo: `${owner}/${repo}`, stage: 'Saved', githubState: 'Open', notes: '', tags: [] } } }, () => render('Tracked in your workspace', 'Your personal progress is separate from GitHub’s state. Open the dashboard to add notes or a linked PR.', [], [{ id: 'dashboard', label: 'Open dashboard', primary: true }])) }
-  ;(async () => { try { if (kind === 'repo') { const result = await get(`/repos/${owner}/${repo}/pulls?state=all&per_page=50`); const prs = result.data || []; const merged = prs.filter((pr) => pr.merged_at).length, closed = prs.filter((pr) => pr.state === 'closed' && !pr.merged_at).length, waiting = prs.filter((pr) => pr.state === 'open').length; render(`${merged > closed ? 'A welcoming place to start' : 'Check the contribution path first'}`, `${merged} of ${prs.length} recent PRs were merged in this sample. This is a directional signal, not a promise about your PR.`, [[merged, 'merged'], [closed, 'closed'], [waiting, 'waiting']], [{ id: 'details', label: 'How this is calculated' }, { id: 'dashboard', label: 'Open dashboard', primary: true }]) } else if (kind === 'issue') { const result = await get(`/repos/${owner}/${repo}/issues/${number}`); const issue = result.data; if (issue.pull_request) render('This URL is a pull request', 'Open the PR view to see review and checks guidance.', [], [{ id: 'track', label: 'Track this item', primary: true }]); else { const claimed = issue.assignees?.length || issue.comments > 0; render(issue.state === 'closed' ? 'This issue is closed' : issue.assignees?.length ? `Assigned to ${issue.assignees[0].login}` : claimed ? 'Someone may already be working on this' : 'This issue looks open to start', claimed && !issue.assignees?.length ? 'Comments can be a possible claim signal. Read the thread before starting.' : 'GitHub state is factual; your Repo Lens progress stays private to your workspace.', [['' + issue.comments, 'comments'], [issue.assignees?.length || 0, 'assignees']], [{ id: 'track', label: 'Track issue', primary: true }, { id: 'dashboard', label: 'Open dashboard' }]) } } else { const result = await get(`/repos/${owner}/${repo}/pulls/${number}`); const pr = result.data; render(pr.draft ? 'Your PR is still a draft' : pr.state === 'closed' ? (pr.merged_at ? 'Your PR was merged' : 'Your PR is closed') : 'Your PR is open for review', pr.draft ? 'Most maintainers wait until a PR is marked ready.' : 'Check reviews and failing checks on GitHub. Repo Lens never posts or changes anything for you.', [[pr.comments, 'comments'], [pr.commits, 'commits']], [{ id: 'track', label: 'Track PR', primary: true }, { id: 'dashboard', label: 'Open dashboard' }]) } } catch (error) { render('GitHub data is unavailable', `${error.message}. Repo Lens keeps the panel read-only and does not turn missing data into a closed state.`, [], [{ id: 'dashboard', label: 'Open dashboard', primary: true }]) } })()
-})()
+// Content script: works out which repo (and issue) is on screen, asks the
+// background worker about them, and keeps exactly one badge on the page.
+// No network calls here.
+(() => {
+  'use strict';
+
+  // Chrome can inject us twice (e.g. after an extension reload); one copy is enough.
+  if (globalThis.__preflightLoaded) return;
+  globalThis.__preflightLoaded = true;
+
+  const ROOT_ID = 'preflight-root';
+  const POLL_MS = 500;
+  const CFG = globalThis.PREFLIGHT_CONFIG;
+  const { parseGitHubUrl, findOpenPrCount, readPrHeader } = globalThis.PreflightUrl;
+  const { describeError, retryDelay, ago } = globalThis.PreflightVerdict;
+  const Badge = globalThis.PreflightBadge;
+  // Up to two worker fetches back to back, plus slack: past this, something is
+  // wrong beyond a slow network, so stop waiting for good.
+  const HARD_STOP_MS = 2 * CFG.fetchTimeoutMs + 5000;
+
+  // Two independent slots: the repo verdict and (on issue pages) the issue line.
+  // Each remembers which page it belongs to, the request that fills it, and
+  // its current view. Kept here so GitHub wiping and us redrawing the badge
+  // never costs another request. view === null: nothing to show.
+  const slots = {
+    repo: { key: null, msg: null, view: null, open: false, signsAsked: null },
+    issue: { key: null, msg: null, view: null },
+    pull: { key: null, msg: null, view: null },
+  };
+  let assets = null;
+
+  function timeout(ms) {
+    return new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('timeout'), { kind: 'timeout' })), ms));
+  }
+
+  // Message passing: we send the worker a small request object; it replies
+  // with a plain object. Like an HTTP call, but inside the browser.
+  async function ask(msg, ms) {
+    try {
+      return await Promise.race([chrome.runtime.sendMessage(msg), timeout(ms)]);
+    } catch (e) {
+      // After the extension is reloaded, this old copy of the script can't reach it.
+      const invalidated = /context invalidated/i.test(e.message || '');
+      throw Object.assign(e, { kind: e.kind || (invalidated ? 'extension' : 'internal') });
+    }
+  }
+
+  function viewFromReply(reply) {
+    if (reply.status === 'gone') return null; // missing, private, or a PR: show nothing
+    if (reply.status === 'ok') return reply.verdict ? { kind: 'verdict', verdict: reply.verdict } : { kind: 'issue', issue: reply.issue };
+    const text = describeError(reply.kind, { resetAt: reply.resetAt, status: reply.httpStatus });
+    if (reply.cached) {
+      const note = `${text} Showing the result saved ${ago(reply.cached.fetchedAt, Date.now())}.`;
+      if (reply.cached.verdict) return { kind: 'verdict', verdict: reply.cached.verdict, note };
+      return { kind: 'issue', issue: reply.cached.issue, note };
+    }
+    // No "Try again" for the search limit: Repo Lens already retries by itself.
+    return { kind: 'message', text, retry: reply.kind !== 'searchLimited' };
+  }
+
+  async function fill(name) {
+    const slot = slots[name];
+    const { key, msg } = slot;
+    const stillHere = () => slot.key === key;
+    // Rule 4: after 8 s, say we're still waiting instead of leaving a silent
+    // placeholder. The request keeps going, and its answer replaces this message.
+    const slow = setTimeout(() => {
+      if (stillHere() && slot.view && slot.view.kind === 'loading') {
+        slot.view = { kind: 'message', text: describeError('slow') };
+        sync();
+      }
+    }, CFG.uiWaitMs);
+
+    let view;
+    let reply = null;
+    try {
+      reply = await ask(msg, HARD_STOP_MS);
+      view = viewFromReply(reply);
+    } catch (e) {
+      view = { kind: 'message', text: describeError(e.kind), retry: true };
+    } finally {
+      clearTimeout(slow);
+    }
+    if (!stillHere()) return; // user moved on meanwhile
+    // A quiet line that fails just stays hidden: it may not have been for this user at all.
+    slot.view = slot.quiet && view && view.kind === 'message' ? null : view;
+    sync();
+    // The search limit resets within a minute: ask again just after it does,
+    // keeping the current message (or saved result) on screen meanwhile.
+    // Also when only some searches hit it: the verdict then carries retryAt.
+    const limitedAt =
+      reply && reply.status === 'error' && reply.kind === 'searchLimited'
+        ? reply.resetAt
+        : reply && reply.status === 'ok' && reply.verdict && reply.verdict.retryAt;
+    if (limitedAt) {
+      clearTimeout(slot.again);
+      slot.again = setTimeout(() => {
+        if (stillHere()) fill(name);
+      }, retryDelay(limitedAt));
+    }
+  }
+
+  // The signed-in username, which GitHub puts in a <meta> tag on every page
+  // (empty when signed out). Read locally, only to say "Your PR".
+  function viewerLogin() {
+    const meta = document.querySelector('meta[name="user-login"]');
+    return (meta && meta.content) || null;
+  }
+
+  // The repo's open PR count, from the tab data GitHub embeds in the page
+  // (0 API calls). null if it isn't there; the worker then counts it itself.
+  function pageOpenPrs(owner, repo) {
+    for (const script of document.querySelectorAll('script[type="application/json"]')) {
+      if (!script.textContent.includes('"id":"pull-requests"')) continue;
+      try {
+        const count = findOpenPrCount(JSON.parse(script.textContent), owner, repo);
+        if (count !== null) return count;
+      } catch {
+        // not JSON we understand; keep looking
+      }
+    }
+    return null;
+  }
+
+  // GitHub's own issue search: open, nobody assigned, no linked PR.
+  function untakenIssuesLink(page) {
+    const q = 'is:issue is:open no:assignee -linked:pr';
+    return {
+      href: `https://github.com/${page.owner}/${page.repo}/issues?q=${encodeURIComponent(q)}`,
+      label: 'Show issues nobody has taken',
+      title: "Open issues with no assignee and no linked pull request. Comments asking to take an issue aren't checked.",
+    };
+  }
+
+  // What GitHub's PR header shows (see readPrHeader), or {} when it can't be
+  // read. Only a pre-filter: every fact that changes the line comes from the API.
+  function readHeader() {
+    for (const box of document.querySelectorAll('[class*="summaryContainer"]')) {
+      const a = box.querySelector('a[href^="/"]');
+      // A merged PR needs no call at all: neither line shows there.
+      const head = readPrHeader(box.textContent, a && a.getAttribute('href'), a && a.textContent);
+      if (head) return head;
+    }
+    return {};
+  }
+
+  // GitHub's merge box saying checks failed (rule 5). Only these exact
+  // headings count, so a comment quoting them can't trigger it; not found
+  // means no claim at all. Read at most every 5 s: PR pages can be big.
+  const FAILED_CHECKS = /^(Some checks were not successful|All checks have failed)$/;
+  let checksSeen = { at: 0, failing: false };
+  function checksFailing() {
+    if (Date.now() - checksSeen.at < 5000) return checksSeen.failing;
+    const main = document.querySelector('main');
+    const failing = !!main && [...main.querySelectorAll('h2, h3, h4, strong, span')].some((n) => n.childElementCount === 0 && FAILED_CHECKS.test(n.textContent.trim()));
+    checksSeen = { at: Date.now(), failing };
+    return failing;
+  }
+
+  // Point a slot at a page; only fetches when the page actually changed.
+  // quiet: no placeholder while waiting (a PR line that may well be empty).
+  function aim(name, key, msg, quiet = false) {
+    const slot = slots[name];
+    if (slot.key === key) return;
+    Object.assign(slot, { key, msg, quiet, view: key && !quiet ? { kind: 'loading' } : null, open: false });
+    if (key) fill(name);
+  }
+
+  // Small repos: signs of life cost 2 more calls, so they're fetched only when
+  // someone opens the panel, once per repo. The verdict comes back with them and
+  // is redrawn with the panel still open.
+  function onPanelToggle(open) {
+    const slot = slots.repo;
+    slot.open = open;
+    const v = slot.view;
+    if (!open || !v || v.kind !== 'verdict' || !v.verdict.wantsSigns || slot.signsAsked === slot.key) return;
+    slot.signsAsked = slot.key;
+    slot.msg = { ...slot.msg, signs: true };
+    fill('repo');
+  }
+
+  // "Try again": back to the placeholder (same height, so no page shift) and ask again.
+  function retry() {
+    for (const name of Object.keys(slots)) {
+      const slot = slots[name];
+      if (slot.view && slot.view.retry) {
+        slot.view = { kind: 'loading' };
+        fill(name);
+      }
+    }
+    sync();
+  }
+
+  // Just under the repo tabs on repo, issues-list and issue pages; <main> as a fallback.
+  function findAnchor() {
+    return document.getElementById('repo-content-pjax-container') || document.querySelector('main');
+  }
+
+  // One host on the page, healthy and in place (see sync), or null.
+  function placeHost(anchor) {
+    const hosts = [...document.querySelectorAll(`#${ROOT_ID}`)];
+    let host = hosts.shift() || null;
+    hosts.forEach((h) => h.remove());
+    if (host && (host.parentElement !== anchor || !host.shadowRoot)) {
+      host.remove();
+      host = null;
+    }
+    if (!host) {
+      host = Badge.createHost(ROOT_ID);
+      anchor.prepend(host);
+    }
+    return host;
+  }
+
+  // PR pages: the PR line alone, or nothing.
+  function syncPull(pullKey) {
+    const view = pullKey ? slots.pull.view : null;
+    if (!view) return document.querySelectorAll(`#${ROOT_ID}`).forEach((h) => h.remove());
+    const anchor = findAnchor();
+    if (anchor) Badge.render(placeHost(anchor), null, view, assets, retry);
+  }
+
+  // Idempotent: makes the page match the URL, whatever state it was left in.
+  // Safe to call as often as we like, which is what makes the cheap poll OK.
+  function sync() {
+    const page = parseGitHubUrl(location.href);
+    const repoKey = page ? `${page.owner}/${page.repo}`.toLowerCase() : null;
+    const issueKey = page && page.type === 'issue' ? `${repoKey}#${page.number}` : null;
+    // PR pages: only the PR line, and only when signed in. A header that shows
+    // someone else as the author costs no calls, unless the viewer is on the
+    // repo's saved team list (checked in the worker, from its cache).
+    const isPull = !!page && page.type === 'pull';
+    const viewer = isPull ? viewerLogin() : null;
+    const head = viewer ? readHeader() : {};
+    const author = head.author || null;
+    const ownGuess = !!author && author.toLowerCase() === viewer.toLowerCase();
+    const pullKey = viewer && !head.merged ? `${repoKey}!${page.number}` : null;
+    const failing = pullKey && slots.pull.view ? checksFailing() : false;
+    aim('pull', pullKey, pullKey && { type: 'prStatus', owner: page.owner, repo: page.repo, number: page.number, viewer, checksFailing: failing, otherAuthor: !!author && !ownGuess }, !ownGuess);
+    // The merge box loads late: ask again (from the cache, 0 calls) when it shows failed checks.
+    if (pullKey && slots.pull.msg && slots.pull.msg.checksFailing !== failing) {
+      slots.pull.msg = { ...slots.pull.msg, checksFailing: failing };
+      fill('pull');
+    }
+    if (isPull) return syncPull(pullKey);
+    aim('repo', repoKey, page && { type: 'repoVerdict', owner: page.owner, repo: page.repo, openPrs: pageOpenPrs(page.owner, page.repo) });
+    aim('issue', issueKey, issueKey && { type: 'issueStatus', owner: page.owner, repo: page.repo, number: page.number, viewer: viewerLogin() });
+
+    const hosts = [...document.querySelectorAll(`#${ROOT_ID}`)];
+    // No repo verdict means a private/missing repo or not a repo page: show nothing.
+    if (!slots.repo.view) {
+      hosts.forEach((h) => h.remove());
+      return;
+    }
+
+    const anchor = findAnchor();
+    if (!anchor) return; // page still rendering; next tick will retry
+
+    // Keep at most one badge, and only a healthy one in the right place.
+    // Turbo's back/forward cache restores clones, and clones drop shadow roots.
+    let host = hosts.shift() || null;
+    hosts.forEach((h) => h.remove());
+    if (host && (host.parentElement !== anchor || !host.shadowRoot)) {
+      host.remove();
+      host = null;
+    }
+    if (!host) {
+      host = Badge.createHost(ROOT_ID);
+      anchor.prepend(host);
+    }
+    // undefined = not an issue page; null = issue page but nothing to say (e.g. it's a PR).
+    const extraLink = page.type === 'issues' ? untakenIssuesLink(page) : null;
+    Badge.render(host, slots.repo.view, issueKey ? slots.issue.view : undefined, assets, retry, extraLink, { open: slots.repo.open, onToggle: onPanelToggle });
+  }
+
+  ask({ type: 'assets' }, CFG.uiWaitMs)
+    .then((a) => {
+      assets = a;
+      sync();
+    })
+    .catch(() => {}); // without assets the badge still works, just unstyled
+
+  // GitHub mixes Turbo navigation (fires turbo:load) with React apps like the
+  // issues UI (fire nothing reliable). The poll also catches GitHub re-rendering
+  // over our badge without a URL change.
+  document.addEventListener('turbo:load', sync);
+  window.addEventListener('popstate', sync);
+  setInterval(() => {
+    if (!document.hidden) sync(); // background tabs don't need work
+  }, POLL_MS);
+  sync();
+})();

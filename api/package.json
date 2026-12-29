@@ -1,1 +1,1 @@
-{"name":"repolens-local-api","private":true,"type":"module","scripts":{"start":"node server.js","test":"node --test"}}
+{"name":"repolens-local-api","private":true,"type":"module","scripts":{"start":"node server-auth.js","test":"node --test"}}

@@ -1,0 +1,4 @@
+Batsy upstream commit: 77357ae75a1362d5a6efc2ecb9103f1489849c48
+Source: https://github.com/KinjalGoswami68/batsy
+Imported for Repo Lens on 2026-12-29.
+
