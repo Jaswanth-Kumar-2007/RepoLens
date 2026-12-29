@@ -1,4 +1,19 @@
-# React + TypeScript + Vite
+# Repo Lens website
+
+This is the companion website for Repo Lens: a public product landing page and a workspace for tracked GitHub work, bookmarks, and contribution-program guidance.
+
+## Run locally
+
+```powershell
+npm install
+npm run dev
+npm run build
+npm run lint
+```
+
+Run the local persistence API in a second terminal with `cd ../api; npm start`, then load the extension from `../extension` in Chrome or Edge.
+
+Repo Lens was inspired by [Batsy](https://github.com/KinjalGoswami68/batsy), an MIT-licensed GitHub contribution-insights extension by Kinjal Goswami. Batsy’s read-only public GitHub analysis, issue availability signals, own-PR guidance, maintainer context, caching, and methodology disclosure informed this fresh implementation. Repo Lens uses its own branding, copy, UI, and code.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
