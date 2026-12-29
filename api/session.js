@@ -23,3 +23,7 @@ export function readOAuthState(request) {
   try { const value = JSON.parse(Buffer.from(body, 'base64url').toString()); return value.exp > Date.now() ? value : null } catch { return null }
 }
 export function clearOAuthStateCookie() { return 'repolens_oauth_state=; HttpOnly; SameSite=Lax; Path=/api/auth; Max-Age=0' }
+export function clearSessionCookie() {
+  const crossSite = (process.env.WEB_ORIGIN || '').startsWith('https://')
+  return `repolens_session=; HttpOnly; SameSite=${crossSite ? 'None' : 'Lax'};${crossSite ? ' Secure;' : ''} Path=/; Max-Age=0`
+}

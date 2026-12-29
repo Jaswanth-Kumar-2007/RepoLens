@@ -477,6 +477,14 @@ importScripts('issue.js', 'pr.js');
 // server-side session in production; signed-out browser actions use the
 // browser-local workspace adapter and never change GitHub.
 const WORKSPACE_API = 'https://repolens-whz8.onrender.com/api/workspace';
+const AUTH_API = 'https://repolens-whz8.onrender.com/api';
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id || !msg || !msg.type.startsWith('auth:')) return false;
+  if (msg.type === 'auth:login') { chrome.tabs.create({ url: `${AUTH_API}/auth/github/start` }); sendResponse({ started: true }); return false; }
+  const endpoint = msg.type === 'auth:logout' ? `${AUTH_API}/auth/logout` : `${AUTH_API}/auth/me`;
+  fetch(endpoint, { method: msg.type === 'auth:logout' ? 'POST' : 'GET', credentials: 'include' }).then((response) => response.json()).then(sendResponse).catch(() => sendResponse({ authenticated: false, error: 'Auth service unavailable' }));
+  return true;
+});
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id || !msg || !msg.type.startsWith('workspace:')) return false;
   const run = async () => {
