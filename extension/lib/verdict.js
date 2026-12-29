@@ -666,9 +666,11 @@
   function describeError(kind, extra = {}) {
     switch (kind) {
       case 'rateLimited':
-        return `GitHub's free hourly limit is used up. Back at ${clockTime(extra.resetAt)}.`;
+        return Number.isFinite(extra.resetAt) && extra.resetAt > Date.now()
+          ? `GitHub's public API limit is temporarily used up. Repo Lens will retry after ${clockTime(extra.resetAt)} and keep cached insights when available.`
+          : "GitHub's public API limit is temporarily used up. Repo Lens will retry when GitHub allows requests again and keep cached insights when available.";
       case 'searchLimited':
-        return `GitHub's free search limit is used up for the moment. Repo Lens will try again on its own ${untilText(extra.resetAt, extra.now || Date.now())}.`;
+        return `GitHub's search budget is temporarily used up. Repo Lens will retry on its own ${untilText(extra.resetAt, extra.now || Date.now())}.`;
       case 'searchIncomplete':
         return "GitHub's search stopped before it found any pull requests. Reload the page to try again.";
       case 'slow':

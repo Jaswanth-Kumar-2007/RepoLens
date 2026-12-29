@@ -16,18 +16,14 @@
   color: var(--fgColor-muted, var(--color-fg-muted));
 }
 
-/* The bat image has no background. In light mode it sits on the icon's deep
-   violet square; in dark mode it stands alone, because that square blends into
-   GitHub's dark background. GitHub sets color-scheme per theme and it inherits
-   into this shadow root, so light-dark() follows GitHub's theme, not the OS.
-   This brand colour is allowed for the mark only (decided Dec 2026). */
+/* The Repo Lens compass mark stays readable in both GitHub themes. */
 .mark {
   flex: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  background-color: #1b1533; /* browsers without light-dark() */
-  background-color: light-dark(#1b1533, transparent);
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: #101b2c;
+  border: 1px solid #73e0b4;
 }
 
 .retry {

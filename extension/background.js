@@ -408,18 +408,17 @@ async function getRepoVerdict(owner, repo, pageOpenPrs, withSigns = false) {
   );
 }
 
-// The badge's CSS and bat mark live in extension files. The content script
+// The badge's CSS and Repo Lens compass mark live in extension files. The content script
 // can't read those without exposing them to github.com (which would let any
 // page detect Repo Lens), so the worker reads them and passes the text along.
 let assets = null;
 async function getAssets() {
   if (!assets) {
-    const [css, png] = await Promise.all([
+    const [css, svg] = await Promise.all([
       fetch(chrome.runtime.getURL('ui/badge.css')).then((r) => r.text()),
-      // The bat without its dark square; badge.css adds the square back in light mode only.
-      fetch(chrome.runtime.getURL('icons/mark32.png')).then((r) => r.arrayBuffer()),
+      fetch(chrome.runtime.getURL('icons/repolens-32.svg')).then((r) => r.text()),
     ]);
-    const icon = 'data:image/png;base64,' + btoa(String.fromCharCode(...new Uint8Array(png)));
+    const icon = 'data:image/svg+xml;base64,' + btoa(svg);
     assets = { css, icon };
   }
   return assets;

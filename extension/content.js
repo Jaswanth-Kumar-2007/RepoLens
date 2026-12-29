@@ -54,8 +54,10 @@
       if (reply.cached.verdict) return { kind: 'verdict', verdict: reply.cached.verdict, note };
       return { kind: 'issue', issue: reply.cached.issue, note };
     }
-    // No "Try again" for the search limit: Repo Lens already retries by itself.
-    return { kind: 'message', text, retry: reply.kind !== 'searchLimited' };
+    // Rate limits are retried at the server-provided reset time. Showing a
+    // retry button before then only burns more attempts and makes the panel
+    // feel broken.
+    return { kind: 'message', text, retry: !['searchLimited', 'rateLimited'].includes(reply.kind) };
   }
 
   async function fill(name) {
@@ -89,14 +91,17 @@
     // keeping the current message (or saved result) on screen meanwhile.
     // Also when only some searches hit it: the verdict then carries retryAt.
     const limitedAt =
-      reply && reply.status === 'error' && reply.kind === 'searchLimited'
+      reply && reply.status === 'error' && ['searchLimited', 'rateLimited'].includes(reply.kind)
         ? reply.resetAt
         : reply && reply.status === 'ok' && reply.verdict && reply.verdict.retryAt;
     if (limitedAt) {
       clearTimeout(slot.again);
+      const wait = reply && reply.kind === 'rateLimited'
+        ? Math.max(5000, Number(limitedAt) - Date.now() + 1000)
+        : retryDelay(limitedAt);
       slot.again = setTimeout(() => {
         if (stillHere()) fill(name);
-      }, retryDelay(limitedAt));
+      }, wait);
     }
   }
 
