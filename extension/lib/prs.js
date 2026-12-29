@@ -111,7 +111,7 @@
   function summarizePrs(prs, cfg, now = Date.now(), team = null) {
     const { judged, teamPrs } = judgedPrs(prs, cfg, now, team);
     // Regular contributors: their PRs can swamp the sample (and some may be
-    // team members batsy couldn't see), so the panel also shows everyone else,
+    // team members Repo Lens couldn't see), so the panel also shows everyone else,
     // and when the team couldn't be checked the verdict can rest on them.
     const regulars = regularsOf(judged, cfg);
     const others = judged.filter((p) => !regulars.has(login(p)));

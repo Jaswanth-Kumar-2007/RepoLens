@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Repo Lens compass">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#0d1b2a"/>
+      <stop offset="1" stop-color="#162a40"/>
+    </linearGradient>
+    <linearGradient id="needle" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#91f0c3"/>
+      <stop offset="1" stop-color="#64d7ad"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="18" fill="url(#bg)"/>
+  <circle cx="64" cy="64" r="48" fill="#0c1a2a" stroke="#7ce8b9" stroke-width="3"/>
+  <path d="M64 26 75 53 102 64 75 75 64 102 53 75 26 64 53 53Z" fill="url(#needle)"/>
+  <path d="m64 38 7 26-7 26-7-26Z" fill="#eefcf6" opacity=".9"/>
+  <circle cx="64" cy="64" r="7" fill="#0d1b2a" stroke="#91f0c3" stroke-width="2"/>
+</svg>
+

@@ -55,8 +55,8 @@
     few: 'Comment on an issue to check a maintainer is around before you start.',
     noneYet: "Open an issue describing your change, and wait for a maintainer's reply before coding.",
     stale: 'Check whether maintainers still reply to issues before you start.',
-    partial: 'Ask in an issue before you start coding. batsy will finish checking on its own.',
-    pendingFacts: 'Ask in an issue before you start coding. batsy will fill this in after the team check.',
+    partial: 'Ask in an issue before you start coding. Repo Lens will finish checking on its own.',
+    pendingFacts: 'Ask in an issue before you start coding. Repo Lens will fill this in after the team check.',
   };
 
   // Numbers always with commas: 5,779, not 5779.
@@ -283,7 +283,7 @@
       noneYet: [noneYet],
       stale: ["Can't say yet.", `The last outside PR was opened in ${fb && fb.lastOutsideOpenedAt ? monthYear(fb.lastOutsideOpenedAt) : 'over a year ago'}.`],
       partial: ["Can't say yet.", "Some of GitHub's data didn't load, so this is only part of the picture."],
-      pendingFacts: ["Can't say yet.", "batsy couldn't check who is on this repo's team yet, so it can't tell their PRs from outside ones."],
+      pendingFacts: ["Can't say yet.", "Repo Lens couldn't check who is on this repo's team yet, so it can't tell their PRs from outside ones."],
     }[state];
     lines.push({ label: 'Worth your time?', text: worth.join(' ') });
     if (state === 'archived' || state === 'locked') return lines;
@@ -312,7 +312,7 @@
     const ml = s.mergedLabel;
     if (ml && !pending && state !== 'notLately') {
       const share = ml.count / ml.of > cfg.mostMergedShare ? 'mostly' : 'about half';
-      const hint = `Labels on the ${ml.of} outside PRs merged here, from the PRs batsy checked. Labels can change after merging.`;
+      const hint = `Labels on the ${ml.of} outside PRs merged here, from the PRs Repo Lens checked. Labels can change after merging.`;
       lines.push({ label: 'What gets merged', text: `${share} ${ml.name} (${ml.count} of ${ml.of}).`, hint });
     }
 
@@ -329,7 +329,7 @@
       ].filter(Boolean);
       const parts = found.flatMap((p, i) => [i ? { text: '·' } : null, p]).filter(Boolean).concat({ text: '.', glue: '' });
       if (found.length) lines.push({ label: 'Activity', text: `${found.map((p) => p.text).join(' · ')}.`, parts });
-      // Shown only above 0: a 0 can't be told apart from a label name batsy doesn't know.
+      // Shown only above 0: a 0 can't be told apart from a label name Repo Lens doesn't know.
       if (signs.goodFirstIssues > 0) {
         const text = `${plural(signs.goodFirstIssues, 'good first issue')} nobody has taken`;
         lines.push({ label: 'Where to start', text: `${text}.`, parts: [{ text, href: signs.startUrl }, { text: '.', glue: '' }] });
@@ -342,7 +342,7 @@
       const when = team.retryAt ? `after ${clockTime(team.retryAt)}` : 'next time you open this repo';
       watch.push({
         text: byOthers ? 'Team not checked yet, so regulars are left out of these numbers.' : "Team not checked yet, so some of these PRs may be the team's.",
-        hint: `batsy couldn't check yet who is on this repo's team. It will try again when you open this repo ${when}.`,
+        hint: `Repo Lens couldn't check yet who is on this repo's team. It will try again when you open this repo ${when}.`,
       });
     }
     if (failed) watch.push({ text: "Some of GitHub's data didn't load, so these numbers are partial." });
@@ -370,7 +370,7 @@
     const read = ws.reduce((a, w) => a + w.fetched, 0);
     const total = ws.reduce((a, w) => a + w.total, 0);
     if (!tooFew && total && read / total < cfg.thinSampleShare) {
-      watch.push({ text: `Busy repo: batsy read ${num(read)} of its ${num(total)} recent PRs, so the share can be several points off.` });
+      watch.push({ text: `Busy repo: Repo Lens read ${num(read)} of its ${num(total)} recent PRs, so the share can be several points off.` });
     }
     const shown = watch.slice(0, cfg.maxWatchOuts);
     // parts keeps each warning's hover text on its own sentence.
@@ -382,7 +382,7 @@
   function missingWhy(part, now) {
     const why =
       {
-        searchLimited: `GitHub's free search limit was used up. batsy will try again on its own ${untilText(part.resetAt, now)}.`,
+        searchLimited: `GitHub's free search limit was used up. Repo Lens will try again on its own ${untilText(part.resetAt, now)}.`,
         searchIncomplete: "GitHub's search stopped early.",
         timeout: "GitHub didn't answer in time.",
         network: "GitHub couldn't be reached.",
@@ -521,7 +521,7 @@
         if (state === 'aboutHalf' || state === 'aboutFifth') {
           stats.push('close to the line');
           const which = state === 'aboutHalf' ? 'Open from Selective' : 'Selective from Hard';
-          hints['close to the line'] = `Close to the line batsy uses to tell ${which}. batsy reads a sample of PRs, and a sample can land several points away from the full count: in our checks usually within 6, once 11.`;
+          hints['close to the line'] = `Close to the line Repo Lens uses to tell ${which}. Repo Lens reads a sample of PRs, and a sample can land several points away from the full count: in our checks usually within 6, once 11.`;
         }
         const longWaits = wt && !wt.error && wt.medianDays !== null && wt.medianDays >= cfg.slowWaitDays;
         // The judged open PRs are all inside the still-open search (both: open,
@@ -543,7 +543,7 @@
         const basis = byOthers
           ? ` Regulars wrote most of these PRs and may be on the team, so ${state === 'pendingFacts' ? 'these counts leave them out' : 'the verdict counts everyone else'}.`
           : ' Until then, team members may be counted as outside.';
-        hints['team check pending'] = `batsy couldn't check yet who is on this repo's team.${basis} It will try again ${when}.`;
+          hints['team check pending'] = `Repo Lens couldn't check yet who is on this repo's team.${basis} It will try again ${when}.`;
       }
       if (state === 'quiet' && s.judgedOutside < cfg.minOutsidePrs) reasons.push(`The last code change was pushed ${ago(entry.pushedAt, now)}.`);
       for (const w of windows) if (w.error) reasons.push(`Missing: PRs opened ${dayRange(w.from, w.to)}. ${missingWhy(w, now)}`);
@@ -668,7 +668,7 @@
       case 'rateLimited':
         return `GitHub's free hourly limit is used up. Back at ${clockTime(extra.resetAt)}.`;
       case 'searchLimited':
-        return `GitHub's free search limit is used up for the moment. batsy will try again on its own ${untilText(extra.resetAt, extra.now || Date.now())}.`;
+        return `GitHub's free search limit is used up for the moment. Repo Lens will try again on its own ${untilText(extra.resetAt, extra.now || Date.now())}.`;
       case 'searchIncomplete':
         return "GitHub's search stopped before it found any pull requests. Reload the page to try again.";
       case 'slow':
@@ -680,9 +680,9 @@
       case 'http':
         return `GitHub returned an error (HTTP ${extra.status}). Reload the page to try again.`;
       case 'extension':
-        return 'batsy was just updated or restarted. Reload the page to see the verdict.';
+        return 'Repo Lens was just updated or restarted. Reload the page to see the verdict.';
       default:
-        return 'batsy hit an unexpected problem. Reload the page to try again.';
+        return 'Repo Lens hit an unexpected problem. Reload the page to try again.';
     }
   }
 

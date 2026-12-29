@@ -77,7 +77,7 @@
       return { rule: '8d', text: `${waited}${ask}`, notes: [note] };
     }
     if (repo.merged === 0 && repo.judged >= cfg.minOutsidePrs) {
-      return { rule: '8c', text: `${waited} None of the ${repo.judged} outside PRs batsy checked here was merged. Next step: Ask once whether it's wanted before doing more work.` };
+      return { rule: '8c', text: `${waited} None of the ${repo.judged} outside PRs Repo Lens checked here was merged. Next step: Ask once whether it's wanted before doing more work.` };
     }
     if (repo.merged < cfg.minMergedForTime) {
       return { rule: wait >= cfg.trackerAskDays ? '8b' : '8a', text: `${waited} Too few outside PRs here were merged to say what's normal.${ask}` };

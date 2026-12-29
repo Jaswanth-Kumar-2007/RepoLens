@@ -116,7 +116,7 @@ The local API uses a JSON file adapter under `api/data/` for development. Signed
 powershell -ExecutionPolicy Bypass -File tools/package-extension.ps1
 ```
 
-This creates `repolens-extension.zip` with `manifest.json` at the archive root and the required Batsy license notices.
+This creates `repolens-extension.zip` with `manifest.json` at the archive root and the required third-party license notice.
 
 ## Verification
 
@@ -125,16 +125,16 @@ cd frontend
 npm run build
 npm run lint
 
-cd ../extension/upstream-batsy
+cd ../extension
 node --test
 ```
 
-The imported Batsy suite currently reports 233 passing tests and 2 upstream website color assertions. Repo Lens preserves the passing extension/core behavior and uses its own landing page and styles.
+The extension checks cover repository sampling, issue signals, PR guidance, caching, and the shared workspace contract.
 
 ## Attribution
 
-Repo Lens is inspired by and incorporates the MIT-licensed [Batsy](https://github.com/KinjalGoswami68/batsy) GitHub insights implementation. The pinned upstream source, tests, fixtures, screenshots, privacy policy, and license are preserved in [`extension/upstream-batsy`](extension/upstream-batsy). The extension also includes a fresh, native MV3 review toolkit inspired by [Pretty Pull Requests](https://github.com/brentyates/prettypullrequests), without copying its obsolete MV2/jQuery runtime.
+Repo Lens uses its own branding, wording, icons, website, and extension UI. Third-party license terms are preserved in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The extension also includes a native MV3 review toolkit and GitHub productivity tools.
 
 ## License
 
-Repo Lens is released under the [MIT License](LICENSE). Batsy retains its original MIT copyright and license notices in the imported source and packaged release.
+Repo Lens is released under the [MIT License](LICENSE). The packaged extension includes the required third-party notice under `licenses/`.

@@ -1,4 +1,9 @@
-MIT License
+# Third-party notices
+
+Repo Lens includes an MIT-licensed contribution-analysis implementation and
+retains the copyright and license terms required for redistribution.
+
+## MIT License
 
 Copyright (c) 2026 Kinjal Goswami
 

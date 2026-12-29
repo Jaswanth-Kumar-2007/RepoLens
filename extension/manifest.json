@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "description": "Understand GitHub contribution paths, track work, and prepare for open-source programs.",
   "permissions": ["storage", "tabs"],
-  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "icons": { "16": "icons/repolens-16.svg", "32": "icons/repolens-32.svg", "48": "icons/repolens-48.svg", "128": "icons/repolens-128.svg" },
   "host_permissions": ["https://github.com/*", "https://api.github.com/*", "http://localhost:8787/*"],
   "background": { "service_worker": "background.js" },
-  "action": { "default_title": "Repo Lens", "default_popup": "popup-v2.html" },
+  "action": { "default_title": "Repo Lens", "default_popup": "popup-v2.html", "default_icon": { "16": "icons/repolens-16.svg", "32": "icons/repolens-32.svg", "48": "icons/repolens-48.svg", "128": "icons/repolens-128.svg" } },
   "content_scripts": [{ "matches": ["https://github.com/*"], "js": ["config.js", "lib/url.js", "lib/verdict.js", "ui/badge.js", "content.js", "repolens-actions.js", "repolens-community-tools.js"], "css": ["community-tools.css"], "run_at": "document_idle" }, { "matches": ["https://github.com/*/pull/*", "https://github.com/*/*/pull/*", "https://github.com/*/commit*", "https://github.com/*/*/commit*", "https://github.com/*/compare/*", "https://github.com/*/*/compare/*"], "js": ["repolens-pr-tools.js"], "css": ["pr-tools.css"], "run_at": "document_idle" }]
 }

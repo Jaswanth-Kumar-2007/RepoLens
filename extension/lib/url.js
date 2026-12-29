@@ -56,7 +56,7 @@
     if (section === 'issues' && /^\d+$/.test(num || '') && rest.length === 0) {
       return { owner, repo, type: 'issue', number: Number(num) };
     }
-    // A PR's conversation, commits, checks and files tabs are one page for batsy.
+  // A PR's conversation, commits, checks and files tabs are one page for Repo Lens.
     if (section === 'pull' && /^\d+$/.test(num || '') && (rest.length === 0 || (rest.length === 1 && PR_TABS.has(rest[0])))) {
       return { owner, repo, type: 'pull', number: Number(num) };
     }
