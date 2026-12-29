@@ -145,6 +145,7 @@ npm run build
 npm run lint
 
 cd ../extension
+node --test tests/verdict-policy.test.js
 node --check background.js
 node --check content.js
 node --check popup-v2.js
