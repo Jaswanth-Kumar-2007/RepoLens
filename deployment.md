@@ -28,27 +28,27 @@ Keep all secrets out of Git. The committed `.env.example` files are templates on
 
 ## Real URL values after hosting
 
-Do not copy the `YOUR-...` examples literally. Replace them with the exact domains shown by Vercel and Render after each service is created.
+The production domains for this deployment are already filled in below. If you later change the Vercel project domain or Render service name, update every matching value before redeploying.
 
 | Value | What to copy | Example shape | Where it is used |
 | --- | --- | --- | --- |
-| Frontend origin | Vercel **Domains** value, without a path or trailing slash | `https://repolens.vercel.app` | `WEB_ORIGIN`, GitHub OAuth Homepage URL |
-| Backend origin | Render service **onrender.com** URL, without a path or trailing slash | `https://repolens-api.onrender.com` | API health checks, extension host permission |
-| Frontend API URL | Backend origin plus `/api` | `https://repolens-api.onrender.com/api` | Vercel `VITE_API_URL` |
-| OAuth callback | Backend origin plus `/api/auth/github/callback` | `https://repolens-api.onrender.com/api/auth/github/callback` | `GITHUB_REDIRECT_URI`, GitHub OAuth callback |
-| Extension workspace URL | Backend origin plus `/api/workspace` | `https://repolens-api.onrender.com/api/workspace` | `extension/background.js` |
+| Frontend origin | Vercel **Domains** value, without a path or trailing slash | `https://repo-lens-chi-two.vercel.app` | `WEB_ORIGIN`, GitHub OAuth Homepage URL |
+| Backend origin | Render service **onrender.com** URL, without a path or trailing slash | `https://repolens-whz8.onrender.com` | API health checks, extension host permission |
+| Frontend API URL | Backend origin plus `/api` | `https://repolens-whz8.onrender.com/api` | Vercel `VITE_API_URL` |
+| OAuth callback | Backend origin plus `/api/auth/github/callback` | `https://repolens-whz8.onrender.com/api/auth/github/callback` | `GITHUB_REDIRECT_URI`, GitHub OAuth callback |
+| Extension workspace URL | Backend origin plus `/api/workspace` | `https://repolens-whz8.onrender.com/api/workspace` | `extension/background.js` |
 
-Use the production Vercel domain, not a temporary deployment URL, for the production OAuth app. Vercel preview URLs should use a separate Preview `VITE_API_URL` and a separate OAuth app if you need preview login testing.
+Use `https://repo-lens-chi-two.vercel.app` for the production OAuth app, not a temporary Vercel preview URL. Vercel preview URLs should use a separate Preview `VITE_API_URL` and a separate OAuth app if you need preview login testing.
 
 The real production values will look like this after replacing the example domains:
 
 ```text
 # Vercel environment variable
-VITE_API_URL=https://repolens-api.onrender.com/api
+VITE_API_URL=https://repolens-whz8.onrender.com/api
 
 # Render environment variables
-WEB_ORIGIN=https://repolens.vercel.app
-GITHUB_REDIRECT_URI=https://repolens-api.onrender.com/api/auth/github/callback
+WEB_ORIGIN=https://repo-lens-chi-two.vercel.app
+GITHUB_REDIRECT_URI=https://repolens-whz8.onrender.com/api/auth/github/callback
 DATABASE_PATH=/var/data/workspaces.json
 ```
 
@@ -78,9 +78,9 @@ Add these under the Render service's Environment settings:
 ```text
 GITHUB_CLIENT_ID=your_github_oauth_client_id
 GITHUB_CLIENT_SECRET=your_github_oauth_client_secret
-GITHUB_REDIRECT_URI=https://YOUR-API.onrender.com/api/auth/github/callback
+GITHUB_REDIRECT_URI=https://repolens-whz8.onrender.com/api/auth/github/callback
 SESSION_SECRET=replace-with-a-long-random-production-secret
-WEB_ORIGIN=https://YOUR-FRONTEND.vercel.app
+WEB_ORIGIN=https://repo-lens-chi-two.vercel.app
 ALLOW_DEV_IDENTITY=false
 DATABASE_PATH=/var/data/workspaces.json
 ```
@@ -91,18 +91,18 @@ Do not set `ALLOW_DEV_IDENTITY=true` in production. That option accepts a caller
 
 Create or edit a GitHub OAuth App in GitHub Developer Settings:
 
-1. Set **Homepage URL** to `https://YOUR-FRONTEND.vercel.app`.
-2. Set **Authorization callback URL** to `https://YOUR-API.onrender.com/api/auth/github/callback`.
+1. Set **Homepage URL** to `https://repo-lens-chi-two.vercel.app`.
+2. Set **Authorization callback URL** to `https://repolens-whz8.onrender.com/api/auth/github/callback`.
 3. Copy the client ID and client secret into Render. Never put the client secret in Vercel, the extension, or browser JavaScript.
 
 ### How to get the GitHub client ID and client secret
 
-The API uses a GitHub **OAuth App** for the “Sign in with GitHub” flow. Do not create a personal access token for this setup.
+The API uses a GitHub **OAuth App** for the â€œSign in with GitHubâ€ flow. Do not create a personal access token for this setup.
 
 #### Create a local-development OAuth App
 
 1. Sign in to GitHub.
-2. Open **Settings → Developer settings → OAuth Apps**.
+2. Open **Settings â†’ Developer settings â†’ OAuth Apps**.
 3. Select **New OAuth App** or **Register a new application**.
 4. Enter values similar to these:
 
@@ -136,14 +136,14 @@ Use a separate OAuth App for production so local credentials and production cred
 
 ```text
 Application name: Repo Lens
-Homepage URL: https://YOUR-FRONTEND.vercel.app
-Authorization callback URL: https://YOUR-API.onrender.com/api/auth/github/callback
+Homepage URL: https://repo-lens-chi-two.vercel.app
+Authorization callback URL: https://repolens-whz8.onrender.com/api/auth/github/callback
 ```
 
 Copy its **Client ID** and newly generated **Client secret** into the Render service as `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. The production callback must match exactly in both places:
 
 ```text
-GITHUB_REDIRECT_URI=https://YOUR-API.onrender.com/api/auth/github/callback
+GITHUB_REDIRECT_URI=https://repolens-whz8.onrender.com/api/auth/github/callback
 ```
 
 If you add a custom frontend or API domain later, update the OAuth App and the matching Render variables before redeploying. A callback mismatch produces a GitHub redirect or `redirect_uri_mismatch` error.
@@ -188,7 +188,7 @@ The client secret remains on the API server. The browser receives only the serve
 After the deploy finishes, open:
 
 ```text
-https://YOUR-API.onrender.com/api/health
+https://repolens-whz8.onrender.com/api/health
 ```
 
 The response should report `ok: true`. `authConfigured` should be `true` after the OAuth variables are saved and the service is redeployed.
@@ -216,10 +216,10 @@ Use these settings:
 Set this Vercel environment variable for **Preview** and **Production**:
 
 ```text
-VITE_API_URL=https://YOUR-API.onrender.com/api
+VITE_API_URL=https://repolens-whz8.onrender.com/api
 ```
 
-Replace `YOUR-API.onrender.com` with the real Render service URL, for example `repolens-api.onrender.com`. Do not include `/api` in `WEB_ORIGIN`; include `/api` only in `VITE_API_URL`.
+The Render service URL for this deployment is `https://repolens-whz8.onrender.com`. Do not include `/api` in `WEB_ORIGIN`; include `/api` only in `VITE_API_URL`.
 
 Redeploy after adding or changing a `VITE_` variable. Vite embeds these values into the browser bundle at build time; they are not server secrets.
 
@@ -243,7 +243,7 @@ const WORKSPACE_API = 'http://localhost:8787/api/workspace';
 Before publishing a production ZIP, change this to the deployed endpoint:
 
 ```js
-const WORKSPACE_API = 'https://YOUR-API.onrender.com/api/workspace';
+const WORKSPACE_API = 'https://repolens-whz8.onrender.com/api/workspace';
 ```
 
 Then update `extension/manifest.json` so `host_permissions` includes the Render API origin:
@@ -252,7 +252,7 @@ Then update `extension/manifest.json` so `host_permissions` includes the Render 
 "host_permissions": [
   "https://github.com/*",
   "https://api.github.com/*",
-  "https://YOUR-API.onrender.com/*"
+  "https://repolens-whz8.onrender.com/*"
 ]
 ```
 
@@ -280,7 +280,7 @@ If the cookie is rejected in a cross-site deployment, update the production cook
 
 Run this checklist against the deployed URLs:
 
-- [ ] `https://YOUR-API.onrender.com/api/health` returns a successful health response.
+- [ ] `https://repolens-whz8.onrender.com/api/health` returns a successful health response.
 - [ ] The Vercel landing page loads over HTTPS.
 - [ ] The dashboard opens and shows its local/demo empty or populated state.
 - [ ] Signed-out public GitHub insights still work in the unpacked extension.
@@ -324,3 +324,5 @@ Check `WORKSPACE_API`, `manifest.json` host permissions, the extension service w
 - [Render persistent disks](https://render.com/docs/disks)
 - [GitHub: creating an OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app)
 - [GitHub: authenticating with an OAuth App](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authenticating-to-the-rest-api-with-an-oauth-app)
+
+
